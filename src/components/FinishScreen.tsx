@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { AuctionPlayer, formatCr, PLAYERS } from "@/data/players";
 import { Team, TEAM_LOGO_MAP } from "@/data/teams";
 import ThemeToggle from "@/components/ThemeToggle";
-import { GlobeIcon } from "@/components/Icons";
+import { GlobeIcon, DownloadIcon, TrophyIcon, RefreshIcon } from "@/components/Icons";
 import styles from "./FinishScreen.module.css";
 
 interface Props {
@@ -13,73 +13,145 @@ interface Props {
 }
 
 export default function FinishScreen({ teams, players, onReset }: Props) {
+  // Tabs: "teams" (Assemble Squads), "topBuys", "retained", "unsold"
   const [activeTab, setActiveTab] = useState<"teams" | "topBuys" | "retained" | "unsold">("teams");
-  const [selectedTeam, setSelectedTeam] = useState<string>(teams[0]?.id || "");
+  // selectedTeam can be "ALL" for assembled grid of all 10 teams, or a specific team ID
+  const [selectedTeam, setSelectedTeam] = useState<string>("ALL");
 
   const soldPlayers = players
     .filter((p) => p.status === "sold" && p.soldFor)
     .sort((a, b) => (b.soldFor || 0) - (a.soldFor || 0));
 
   const retainedPlayers = players.filter((p) => p.status === "retained");
-
   const unsoldPlayers = players.filter((p) => p.status === "unsold");
 
   const totalSpent = teams.reduce((acc, t) => acc + (t.initialPurse - t.purse), 0);
+  const totalOverseas = teams.reduce((acc, t) => acc + (t.overseas || 0), 0);
+  const avgSoldPrice = soldPlayers.length > 0
+    ? totalSpent / soldPlayers.length
+    : 0;
 
-  const teamData = teams.find((t) => t.id === selectedTeam) || teams[0];
+  const topBuy = soldPlayers[0] || null;
+
+  const handleDownloadPdf = () => {
+    // Native print / save as PDF using clean print stylesheet
+    window.print();
+  };
+
+  const getPlayerPhoto = (name: string) => {
+    const matched = PLAYERS.find((p) => p.name === name);
+    if (matched?.imageFile) return `/Players/${matched.imageFile}`;
+    return `/Players/${name}.png`;
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  };
 
   return (
     <div className={styles.screen}>
+      {/* Top Header */}
       <div className={styles.header}>
         <div className={styles.titleWrap}>
-          <img src="/bidding-wars-logo.jpg" alt="BIDDING WARS" className={styles.brandLogo} />
+          <img
+            src="/bidding-wars-logo.jpg"
+            alt="BIDDING WARS"
+            className={styles.brandLogo}
+          />
           <div>
             <h1 className={styles.title}>BIDDING WARS · AUCTION COMPLETED</h1>
-            <p className={styles.subtitle}>Cricket&apos;s Craziest Auction Ride · Final Squads &amp; Financial Summary</p>
+            <p className={styles.subtitle}>
+              Cricket&apos;s Craziest Auction Ride · Season Wrap-Up &amp; Franchise Rosters
+            </p>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div className={styles.headerActions}>
+          <button
+            className={styles.pdfDownloadBtn}
+            onClick={handleDownloadPdf}
+            title="Download complete assembled rosters of all 10 teams as PDF"
+          >
+            <DownloadIcon size={16} />
+            <span>Download Squads PDF</span>
+          </button>
           <ThemeToggle />
-          <button className={styles.resetBtn} onClick={onReset}>
-            Restart New Auction
+          <button className={styles.resetBtn} onClick={onReset} title="Restart fresh auction">
+            <RefreshIcon size={15} />
+            <span>Restart Auction</span>
           </button>
         </div>
       </div>
 
+      {/* Summary & Stats Row */}
       <div className={styles.statsRow}>
         <div className={styles.statBox}>
           <span className={styles.statLabel}>TOTAL EXPENDITURE</span>
           <span className={styles.statValue} style={{ color: "#f5c542" }}>
             {formatCr(totalSpent)}
           </span>
+          <span className={styles.statSub}>Across 10 franchises</span>
         </div>
+
         <div className={styles.statBox}>
           <span className={styles.statLabel}>PLAYERS SOLD</span>
           <span className={styles.statValue} style={{ color: "#10b981" }}>
             {soldPlayers.length}
           </span>
+          <span className={styles.statSub}>Acquired in auction</span>
         </div>
+
         <div className={styles.statBox}>
           <span className={styles.statLabel}>PLAYERS RETAINED</span>
           <span className={styles.statValue} style={{ color: "#60a5fa" }}>
             {retainedPlayers.length}
           </span>
+          <span className={styles.statSub}>Pre-auction retentions</span>
         </div>
+
         <div className={styles.statBox}>
-          <span className={styles.statLabel}>UNSOLD</span>
-          <span className={styles.statValue} style={{ color: "#ef4444" }}>
+          <span className={styles.statLabel}>UNSOLD PLAYERS</span>
+          <span className={styles.statValue} style={{ color: unsoldPlayers.length > 0 ? "#ef4444" : "#94a3b8" }}>
             {unsoldPlayers.length}
           </span>
+          <span className={styles.statSub}>Eligible for accelerated round</span>
+        </div>
+
+        <div className={styles.statBox}>
+          <span className={styles.statLabel}>TOP AUCTION BUY</span>
+          <span
+            className={styles.statValue}
+            style={{ color: "#f5c542", fontSize: "1.35rem", display: "flex", alignItems: "center", gap: "6px" }}
+          >
+            <TrophyIcon size={18} style={{ color: "#f5c542", flexShrink: 0 }} />
+            {topBuy ? topBuy.name : "N/A"}
+          </span>
+          <span className={styles.statSub}>
+            {topBuy ? `${formatCr(topBuy.soldFor || 0)} · ${topBuy.soldTo}` : "None"}
+          </span>
+        </div>
+
+        <div className={styles.statBox}>
+          <span className={styles.statLabel}>AVG SOLD PRICE</span>
+          <span className={styles.statValue} style={{ color: "#cbd5e1" }}>
+            {formatCr(Math.round(avgSoldPrice))}
+          </span>
+          <span className={styles.statSub}>{totalOverseas} Overseas signed</span>
         </div>
       </div>
 
+      {/* Navigation Tabs */}
       <div className={styles.tabs}>
         <button
           className={`${styles.tabBtn} ${activeTab === "teams" ? styles.activeTab : ""}`}
           onClick={() => setActiveTab("teams")}
         >
-          Team Rosters ({teams.length})
+          Team Squad Assemble ({teams.length} Teams)
         </button>
         <button
           className={`${styles.tabBtn} ${activeTab === "topBuys" ? styles.activeTab : ""}`}
@@ -101,17 +173,26 @@ export default function FinishScreen({ teams, players, onReset }: Props) {
         </button>
       </div>
 
-      <div className={styles.content}>
+      {/* Main Content Area */}
+      <div>
+        {/* TAB 1: TEAM SQUAD ASSEMBLE */}
         {activeTab === "teams" && (
-          <div className={styles.teamView}>
-            <div className={styles.teamPills}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {/* Franchise Filter Pills */}
+            <div className={styles.teamFilterBar}>
+              <button
+                className={`${styles.allTeamsBtn} ${selectedTeam === "ALL" ? styles.allTeamsActive : ""}`}
+                onClick={() => setSelectedTeam("ALL")}
+              >
+                All 10 Franchises Assemble
+              </button>
               {teams.map((t) => (
                 <button
                   key={t.id}
                   className={`${styles.teamPill} ${selectedTeam === t.id ? styles.activePill : ""}`}
                   style={{
-                    borderColor: selectedTeam === t.id ? t.color : "transparent",
-                    color: selectedTeam === t.id ? t.color : "#94a3b8",
+                    borderColor: selectedTeam === t.id ? t.color : undefined,
+                    color: selectedTeam === t.id ? t.color : undefined,
                   }}
                   onClick={() => setSelectedTeam(t.id)}
                 >
@@ -119,209 +200,575 @@ export default function FinishScreen({ teams, players, onReset }: Props) {
                     src={`/logos/${TEAM_LOGO_MAP[t.id]}`}
                     alt={t.id}
                     className={styles.pillLogo}
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
                   />
                   <span>{t.id}</span>
                 </button>
               ))}
             </div>
 
-            {teamData && (
-              <div className={styles.rosterCard} style={{ borderColor: teamData.color }}>
-                <div className={styles.rosterHeader}>
-                  <img
-                    src={`/logos/${TEAM_LOGO_MAP[teamData.id]}`}
-                    alt={teamData.id}
-                    className={styles.rosterLogo}
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                  />
-                  <div>
-                    <h2 className={styles.rosterTeamName} style={{ color: teamData.color }}>
-                      {teamData.name}
-                    </h2>
-                    <div className={styles.rosterMetrics}>
-                      <span>Total Squad: <b>{teamData.squad.length}</b></span>
-                      <span>•</span>
-                      <span>Overseas: <b>{teamData.overseas}</b></span>
-                      <span>•</span>
-                      <span>Purse Left: <b style={{ color: "#f5c542" }}>{formatCr(teamData.purse)}</b></span>
-                      <span>•</span>
-                      <span>Spent: <b>{formatCr(teamData.initialPurse - teamData.purse)}</b></span>
+            {/* If "ALL" is selected: Clean Grid of all 10 Teams */}
+            {selectedTeam === "ALL" ? (
+              <div className={styles.assembleGrid}>
+                {teams.map((team) => (
+                  <div
+                    key={team.id}
+                    className={styles.teamAssembleCard}
+                    style={{ borderTop: `4px solid ${team.color}` }}
+                  >
+                    <div className={styles.cardTopHeader}>
+                      <div className={styles.cardTeamBrand}>
+                        <img
+                          src={`/logos/${TEAM_LOGO_MAP[team.id]}`}
+                          alt={team.id}
+                          className={styles.cardTeamLogo}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                          }}
+                        />
+                        <div>
+                          <h3 className={styles.cardTeamName} style={{ color: team.color }}>
+                            {team.name}
+                          </h3>
+                        </div>
+                      </div>
+                      <span className={styles.squadPrice}>{formatCr(team.initialPurse - team.purse)} Spent</span>
                     </div>
-                  </div>
-                </div>
 
-                <div className={styles.playerList}>
-                  {teamData.squad.length === 0 ? (
-                    <p className={styles.emptyNotice}>No players signed.</p>
-                  ) : (
-                    teamData.squad.map((item, idx) => {
-                      const matchedPlayer = PLAYERS.find((p) => p.name === item.playerName);
-                      const photoSrc = matchedPlayer?.imageFile
-                        ? `/Players/${matchedPlayer.imageFile}`
-                        : `/Players/${item.playerName}.png`;
+                    <div className={styles.cardMetricsSummary}>
+                      <span>Squad: <b>{team.squad.length}/25</b></span>
+                      <span>Overseas: <b>{team.overseas}/8</b></span>
+                      <span>Purse Left: <b style={{ color: "#f5c542" }}>{formatCr(team.purse)}</b></span>
+                      {Boolean(team.rtmUsed && team.rtmUsed > 0) && (
+                        <span>RTMs Used: <b>{team.rtmUsed}</b></span>
+                      )}
+                    </div>
 
-                      const initials = item.playerName
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")
-                        .slice(0, 2)
-                        .toUpperCase();
+                    <div className={styles.assembleSquadList}>
+                      {team.squad.length === 0 ? (
+                        <p className={styles.emptyNotice}>No players assembled yet.</p>
+                      ) : (
+                        team.squad.map((item, idx) => {
+                          const photoSrc = getPlayerPhoto(item.playerName);
+                          const initials = getInitials(item.playerName);
 
-                      return (
-                        <div key={idx} className={styles.playerRow}>
-                          <div className={styles.playerInfo}>
-                            <span className={styles.playerIdx}>{idx + 1}</span>
-                            <div style={{ position: "relative", width: 36, height: 36, flexShrink: 0 }}>
-                              <img
-                                src={photoSrc}
-                                alt={item.playerName}
-                                className={styles.playerAvatar}
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = "none";
-                                  const parent = target.parentElement;
-                                  if (parent) {
-                                    const fallback = parent.querySelector(".fb-init") as HTMLElement;
-                                    if (fallback) fallback.style.display = "flex";
-                                  }
-                                }}
-                              />
-                              <div
-                                className="fb-init"
-                                style={{
-                                  display: "none",
-                                  width: 36,
-                                  height: 36,
-                                  borderRadius: "50%",
-                                  background: "rgba(255,255,255,0.08)",
-                                  color: teamData.color,
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  fontWeight: "bold",
-                                  fontSize: "0.8rem",
-                                }}
-                              >
-                                {initials}
+                          return (
+                            <div key={idx} className={styles.assembleSquadRow}>
+                              <div className={styles.playerLeftInfo}>
+                                <span className={styles.squadIdx}>{idx + 1}</span>
+                                <div style={{ position: "relative", width: 28, height: 28, flexShrink: 0 }}>
+                                  <img
+                                    src={photoSrc}
+                                    alt={item.playerName}
+                                    className={styles.squadPlayerAvatar}
+                                    onError={(e) => {
+                                      const target = e.target as HTMLImageElement;
+                                      target.style.display = "none";
+                                      const parent = target.parentElement;
+                                      if (parent) {
+                                        const fb = parent.querySelector(".fb-init") as HTMLElement;
+                                        if (fb) fb.style.display = "flex";
+                                      }
+                                    }}
+                                  />
+                                  <div
+                                    className="fb-init"
+                                    style={{
+                                      display: "none",
+                                      width: 28,
+                                      height: 28,
+                                      borderRadius: "50%",
+                                      background: "rgba(255,255,255,0.08)",
+                                      color: team.color,
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      fontWeight: "bold",
+                                      fontSize: "0.7rem",
+                                    }}
+                                  >
+                                    {initials}
+                                  </div>
+                                </div>
+                                <div style={{ minWidth: 0 }}>
+                                  <div className={styles.squadPlayerName}>{item.playerName}</div>
+                                  <div className={styles.squadPlayerRole}>
+                                    <span>{item.role}</span>
+                                    {item.overseas && (
+                                      <span>· <GlobeIcon size={10} style={{ verticalAlign: "middle" }} /> OS</span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className={styles.playerRightInfo}>
+                                {item.isRetained ? (
+                                  <span className={`${styles.typeBadge} ${styles.typeRetained}`}>RETAINED</span>
+                                ) : item.isRtm ? (
+                                  <span className={`${styles.typeBadge} ${styles.typeRtm}`}>RTM</span>
+                                ) : (
+                                  <span className={`${styles.typeBadge} ${styles.typeAuction}`}>AUCTION</span>
+                                )}
+                                <span className={styles.squadPrice}>{formatCr(item.amount)}</span>
                               </div>
                             </div>
-                            <div>
-                              <span className={styles.playerNameText}>{item.playerName}</span>
-                              <span className={styles.playerSubText}>
-                                {item.role} {item.overseas && <>• <GlobeIcon size={12} style={{ verticalAlign: "middle" }} /> Overseas</>}
-                              </span>
-                            </div>
-                          </div>
-                          <span className={styles.playerPrice}>{formatCr(item.amount)}</span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
+            ) : (
+              /* Single Team Detailed View */
+              (() => {
+                const teamData = teams.find((t) => t.id === selectedTeam) || teams[0];
+                return (
+                  <div
+                    className={styles.singleRosterCard}
+                    style={{ borderTop: `4px solid ${teamData.color}` }}
+                  >
+                    <div className={styles.rosterHeader}>
+                      <img
+                        src={`/logos/${TEAM_LOGO_MAP[teamData.id]}`}
+                        alt={teamData.id}
+                        className={styles.rosterLogo}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                      <div>
+                        <h2 className={styles.rosterTeamName} style={{ color: teamData.color }}>
+                          {teamData.name} ({teamData.id})
+                        </h2>
+                        <div className={styles.rosterMetrics}>
+                          <span>Total Squad: <b>{teamData.squad.length} / 25</b></span>
+                          <span>•</span>
+                          <span>Overseas: <b>{teamData.overseas} / 8</b></span>
+                          <span>•</span>
+                          <span>
+                            Purse Remaining:{" "}
+                            <b style={{ color: "#f5c542" }}>{formatCr(teamData.purse)}</b>
+                          </span>
+                          <span>•</span>
+                          <span>
+                            Total Spent: <b>{formatCr(teamData.initialPurse - teamData.purse)}</b>
+                          </span>
+                          {Boolean(teamData.rtmUsed && teamData.rtmUsed > 0) && (
+                            <>
+                              <span>•</span>
+                              <span>RTM Cards Used: <b>{teamData.rtmUsed}</b></span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={styles.assembleSquadList} style={{ maxHeight: "none" }}>
+                      {teamData.squad.length === 0 ? (
+                        <p className={styles.emptyNotice}>No players signed for {teamData.name}.</p>
+                      ) : (
+                        teamData.squad.map((item, idx) => {
+                          const photoSrc = getPlayerPhoto(item.playerName);
+                          const initials = getInitials(item.playerName);
+
+                          return (
+                            <div key={idx} className={styles.assembleSquadRow}>
+                              <div className={styles.playerLeftInfo}>
+                                <span className={styles.squadIdx}>{idx + 1}</span>
+                                <div style={{ position: "relative", width: 34, height: 34, flexShrink: 0 }}>
+                                  <img
+                                    src={photoSrc}
+                                    alt={item.playerName}
+                                    className={styles.squadPlayerAvatar}
+                                    style={{ width: 34, height: 34 }}
+                                    onError={(e) => {
+                                      const target = e.target as HTMLImageElement;
+                                      target.style.display = "none";
+                                      const parent = target.parentElement;
+                                      if (parent) {
+                                        const fb = parent.querySelector(".fb-init") as HTMLElement;
+                                        if (fb) fb.style.display = "flex";
+                                      }
+                                    }}
+                                  />
+                                  <div
+                                    className="fb-init"
+                                    style={{
+                                      display: "none",
+                                      width: 34,
+                                      height: 34,
+                                      borderRadius: "50%",
+                                      background: "rgba(255,255,255,0.08)",
+                                      color: teamData.color,
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      fontWeight: "bold",
+                                      fontSize: "0.8rem",
+                                    }}
+                                  >
+                                    {initials}
+                                  </div>
+                                </div>
+                                <div style={{ minWidth: 0 }}>
+                                  <div className={styles.squadPlayerName} style={{ fontSize: "0.95rem" }}>
+                                    {item.playerName}
+                                  </div>
+                                  <div className={styles.squadPlayerRole}>
+                                    <span>{item.role}</span>
+                                    {item.overseas && (
+                                      <span>
+                                        · <GlobeIcon size={12} style={{ verticalAlign: "middle" }} /> Overseas Player
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className={styles.playerRightInfo}>
+                                {item.isRetained ? (
+                                  <span className={`${styles.typeBadge} ${styles.typeRetained}`}>RETAINED</span>
+                                ) : item.isRtm ? (
+                                  <span className={`${styles.typeBadge} ${styles.typeRtm}`}>RTM MATCH</span>
+                                ) : (
+                                  <span className={`${styles.typeBadge} ${styles.typeAuction}`}>AUCTION BUY</span>
+                                )}
+                                <span className={styles.squadPrice} style={{ fontSize: "1.2rem" }}>
+                                  {formatCr(item.amount)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                );
+              })()
             )}
           </div>
         )}
 
+        {/* TAB 2: TOP AUCTION BUYS */}
         {activeTab === "topBuys" && (
           <div className={styles.topBuysList}>
-            {soldPlayers.map((player, idx) => (
-              <div key={player.name} className={styles.buyCard}>
-                <span className={styles.rankBadge}>#{idx + 1}</span>
-                <img
-                  src={player.imageFile ? `/Players/${player.imageFile}` : `/Players/${player.name}.png`}
-                  alt={player.name}
-                  className={styles.buyAvatar}
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = "none";
-                  }}
-                />
-                <div className={styles.buyInfo}>
-                  <span className={styles.buyName}>{player.name}</span>
-                  <span className={styles.buyRole}>
-                    {player.role} • {player.country}
-                  </span>
-                </div>
-                <div className={styles.buyTeamBadge}>
-                  {player.soldTo && (
-                    <img
-                      src={`/logos/${TEAM_LOGO_MAP[player.soldTo]}`}
-                      alt={player.soldTo}
-                      className={styles.buyTeamLogo}
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    />
-                  )}
-                  <span>{player.soldTo}</span>
-                </div>
-                <span className={styles.buyPrice}>{formatCr(player.soldFor || 0)}</span>
-              </div>
-            ))}
+            {soldPlayers.length === 0 ? (
+              <p className={styles.emptyNotice}>No players were sold during the live auction.</p>
+            ) : (
+              soldPlayers.map((player, idx) => {
+                const photoSrc = player.imageFile
+                  ? `/Players/${player.imageFile}`
+                  : `/Players/${player.name}.png`;
+                const initials = getInitials(player.name);
+
+                return (
+                  <div key={player.name} className={styles.buyCard}>
+                    <span
+                      className={`${styles.rankBadge} ${
+                        idx === 0
+                          ? styles.rankTop1
+                          : idx === 1
+                          ? styles.rankTop2
+                          : idx === 2
+                          ? styles.rankTop3
+                          : ""
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+
+                    <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
+                      <img
+                        src={photoSrc}
+                        alt={player.name}
+                        className={styles.buyAvatar}
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = "none";
+                          const parent = target.parentElement;
+                          if (parent) {
+                            const fb = parent.querySelector(".fb-init") as HTMLElement;
+                            if (fb) fb.style.display = "flex";
+                          }
+                        }}
+                      />
+                      <div
+                        className="fb-init"
+                        style={{
+                          display: "none",
+                          width: 44,
+                          height: 44,
+                          borderRadius: "50%",
+                          background: "rgba(255,255,255,0.08)",
+                          color: "#f5c542",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontWeight: "bold",
+                          fontSize: "0.85rem",
+                        }}
+                      >
+                        {initials}
+                      </div>
+                    </div>
+
+                    <div className={styles.buyInfo}>
+                      <span className={styles.buyName}>{player.name}</span>
+                      <span className={styles.buyRole}>
+                        {player.role} · {player.country} · {player.capped ? "Capped" : "Uncapped"}
+                      </span>
+                    </div>
+
+                    {player.isRtm && (
+                      <span className={`${styles.typeBadge} ${styles.typeRtm}`}>RTM</span>
+                    )}
+
+                    <div className={styles.buyTeamBadge}>
+                      {player.soldTo && (
+                        <img
+                          src={`/logos/${TEAM_LOGO_MAP[player.soldTo]}`}
+                          alt={player.soldTo}
+                          className={styles.buyTeamLogo}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                          }}
+                        />
+                      )}
+                      <span>{player.soldTo}</span>
+                    </div>
+
+                    <span className={styles.buyPrice}>{formatCr(player.soldFor || 0)}</span>
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
 
+        {/* TAB 3: RETAINED STARS */}
         {activeTab === "retained" && (
           <div className={styles.topBuysList}>
-            {retainedPlayers.map((player, idx) => (
-              <div key={player.name} className={styles.buyCard}>
-                <span className={styles.rankBadge}>#{idx + 1}</span>
-                <img
-                  src={player.imageFile ? `/Players/${player.imageFile}` : `/Players/${player.name}.png`}
-                  alt={player.name}
-                  className={styles.buyAvatar}
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = "none";
-                  }}
-                />
-                <div className={styles.buyInfo}>
-                  <span className={styles.buyName}>{player.name}</span>
-                  <span className={styles.buyRole}>
-                    {player.role} • {player.country} • {player.capped ? "Capped" : "Uncapped"}
-                  </span>
-                </div>
-                <div className={styles.buyTeamBadge}>
-                  {player.soldTo && (
-                    <img
-                      src={`/logos/${TEAM_LOGO_MAP[player.soldTo]}`}
-                      alt={player.soldTo}
-                      className={styles.buyTeamLogo}
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    />
-                  )}
-                  <span>{player.soldTo}</span>
-                </div>
-                <span className={styles.buyPrice} style={{ color: "#60a5fa" }}>RETAINED</span>
-              </div>
-            ))}
+            {retainedPlayers.length === 0 ? (
+              <p className={styles.emptyNotice}>No players were marked as retained.</p>
+            ) : (
+              retainedPlayers.map((player, idx) => {
+                const photoSrc = player.imageFile
+                  ? `/Players/${player.imageFile}`
+                  : `/Players/${player.name}.png`;
+                const initials = getInitials(player.name);
+
+                return (
+                  <div key={player.name} className={styles.buyCard}>
+                    <span className={styles.rankBadge}>#{idx + 1}</span>
+                    <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
+                      <img
+                        src={photoSrc}
+                        alt={player.name}
+                        className={styles.buyAvatar}
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = "none";
+                          const parent = target.parentElement;
+                          if (parent) {
+                            const fb = parent.querySelector(".fb-init") as HTMLElement;
+                            if (fb) fb.style.display = "flex";
+                          }
+                        }}
+                      />
+                      <div
+                        className="fb-init"
+                        style={{
+                          display: "none",
+                          width: 44,
+                          height: 44,
+                          borderRadius: "50%",
+                          background: "rgba(255,255,255,0.08)",
+                          color: "#60a5fa",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontWeight: "bold",
+                          fontSize: "0.85rem",
+                        }}
+                      >
+                        {initials}
+                      </div>
+                    </div>
+
+                    <div className={styles.buyInfo}>
+                      <span className={styles.buyName}>{player.name}</span>
+                      <span className={styles.buyRole}>
+                        {player.role} · {player.country} · {player.capped ? "Capped" : "Uncapped"}
+                      </span>
+                    </div>
+
+                    <div className={styles.buyTeamBadge}>
+                      {player.soldTo && (
+                        <img
+                          src={`/logos/${TEAM_LOGO_MAP[player.soldTo]}`}
+                          alt={player.soldTo}
+                          className={styles.buyTeamLogo}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                          }}
+                        />
+                      )}
+                      <span>{player.soldTo}</span>
+                    </div>
+
+                    <span className={styles.buyPrice} style={{ color: "#60a5fa" }}>
+                      {player.soldFor ? formatCr(player.soldFor) : "RETAINED"}
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
 
+        {/* TAB 4: UNSOLD PLAYERS */}
         {activeTab === "unsold" && (
           <div className={styles.unsoldGrid}>
             {unsoldPlayers.length === 0 ? (
-              <p className={styles.emptyNotice}>All players were sold or retained!</p>
+              <p className={styles.emptyNotice}>All players were sold or retained! No unsold players.</p>
             ) : (
-              unsoldPlayers.map((player) => (
-                <div key={player.name} className={styles.unsoldCard}>
-                  <img
-                    src={player.imageFile ? `/Players/${player.imageFile}` : `/Players/${player.name}.png`}
-                    alt={player.name}
-                    className={styles.unsoldAvatar}
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.style.display = "none";
-                    }}
-                  />
-                  <span className={styles.unsoldName}>{player.name}</span>
-                  <span className={styles.unsoldSubRole}>
-                    {player.role} • Base {formatCr(player.basePrice)}
-                  </span>
-                </div>
-              ))
+              unsoldPlayers.map((player) => {
+                const photoSrc = player.imageFile
+                  ? `/Players/${player.imageFile}`
+                  : `/Players/${player.name}.png`;
+                const initials = getInitials(player.name);
+
+                return (
+                  <div key={player.name} className={styles.unsoldCard}>
+                    <div style={{ position: "relative", width: 40, height: 40, flexShrink: 0 }}>
+                      <img
+                        src={photoSrc}
+                        alt={player.name}
+                        className={styles.unsoldAvatar}
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = "none";
+                          const parent = target.parentElement;
+                          if (parent) {
+                            const fb = parent.querySelector(".fb-init") as HTMLElement;
+                            if (fb) fb.style.display = "flex";
+                          }
+                        }}
+                      />
+                      <div
+                        className="fb-init"
+                        style={{
+                          display: "none",
+                          width: 40,
+                          height: 40,
+                          borderRadius: "50%",
+                          background: "rgba(255,255,255,0.08)",
+                          color: "#ef4444",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontWeight: "bold",
+                          fontSize: "0.8rem",
+                        }}
+                      >
+                        {initials}
+                      </div>
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className={styles.unsoldName}>{player.name}</div>
+                      <div className={styles.unsoldSubRole}>
+                        {player.role} · {player.country} · Base {formatCr(player.basePrice)}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         )}
+      </div>
+
+      {/* PRINTABLE PDF REPORT (Only renders when printing or saving as PDF) */}
+      <div className={styles.printableReport} id="auction-print-report">
+        <div className={styles.printHeader}>
+          <div>
+            <h1 className={styles.printTitle}>IPL MEGA AUCTION 2026 · OFFICIAL SQUAD REPORT</h1>
+            <p className={styles.printSub}>
+              Cricket&apos;s Craziest Auction Ride · Complete Franchise Squad Rosters &amp; Financials
+            </p>
+          </div>
+          <div style={{ textAlign: "right", fontSize: "10px", color: "#6b7280" }}>
+            Generated on {new Date().toLocaleDateString("en-IN", { dateStyle: "long" })}
+          </div>
+        </div>
+
+        {/* High Level Stats Summary Table */}
+        <table className={styles.printStatsTable}>
+          <thead>
+            <tr>
+              <th>Total Expenditure</th>
+              <th>Players Sold</th>
+              <th>Retained Stars</th>
+              <th>Unsold Players</th>
+              <th>Top Buy</th>
+              <th>Overseas Signed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>{formatCr(totalSpent)}</b></td>
+              <td><b>{soldPlayers.length}</b></td>
+              <td><b>{retainedPlayers.length}</b></td>
+              <td><b>{unsoldPlayers.length}</b></td>
+              <td><b>{topBuy ? `${topBuy.name} (${formatCr(topBuy.soldFor || 0)} - ${topBuy.soldTo})` : "N/A"}</b></td>
+              <td><b>{totalOverseas}</b></td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* All 10 Teams Full Rosters */}
+        <div>
+          {teams.map((team) => (
+            <div key={team.id} className={styles.printTeamBlock}>
+              <div className={styles.printTeamHeader}>
+                <span>{team.name} ({team.id})</span>
+                <span style={{ fontSize: "11px" }}>
+                  Squad: {team.squad.length}/25 | Overseas: {team.overseas}/8 | Spent: {formatCr(team.initialPurse - team.purse)} | Purse Left: {formatCr(team.purse)}
+                </span>
+              </div>
+              <table className={styles.printTeamTable}>
+                <thead>
+                  <tr>
+                    <th style={{ width: "30px" }}>#</th>
+                    <th>Player Name</th>
+                    <th>Role</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th style={{ textAlign: "right" }}>Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {team.squad.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: "center", color: "#6b7280" }}>
+                        No players acquired.
+                      </td>
+                    </tr>
+                  ) : (
+                    team.squad.map((item, i) => (
+                      <tr key={i}>
+                        <td>{i + 1}</td>
+                        <td><b>{item.playerName}</b></td>
+                        <td>{item.role}</td>
+                        <td>{item.overseas ? "Overseas" : "Indian"}</td>
+                        <td>{item.isRetained ? "Retained" : item.isRtm ? "RTM" : "Auction Buy"}</td>
+                        <td style={{ textAlign: "right", fontWeight: "bold" }}>{formatCr(item.amount)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

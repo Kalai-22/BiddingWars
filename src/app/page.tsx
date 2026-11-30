@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useAuction } from "@/hooks/useAuction";
 import PlayerCard from "@/components/PlayerCard";
 import BidPanel from "@/components/BidPanel";
@@ -72,6 +72,33 @@ export default function AuctionDashboard() {
     undoSell();
     setLastSale(null);
   }, [undoSell]);
+
+  // Next 10 pending players in pool order, but placed in randomized order within those 10
+  const upcomingPlayers = useMemo(() => {
+    if (!currentPlayer) return [];
+    // Take exactly the next 10 pending players from the active auction pool
+    const next10 = state.auctionPool
+      .filter((p) => p.status === "pending" && p.name !== currentPlayer.name)
+      .slice(0, 10);
+
+    // Stably shuffle them for the current lot so they don't jump on every keystroke
+    let seed = 0;
+    const seedStr = currentPlayer.name + "_" + state.currentIdx;
+    for (let i = 0; i < seedStr.length; i++) {
+      seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+    }
+    const pseudoRandom = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed & 0xffff) / 0x10000;
+    };
+
+    const shuffled = [...next10];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(pseudoRandom() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }, [currentPlayer?.name, state.currentIdx, state.auctionPool]);
 
   const handleExpire = useCallback(() => {
     setLastSale(null);
@@ -195,22 +222,7 @@ export default function AuctionDashboard() {
                   basePrice={currentPlayer.basePrice}
                   currentSet={currentPlayer.set}
                   config={state.config}
-                  upcomingPlayers={(() => {
-                    const sameSet = state.auctionPool.filter(
-                      (p) =>
-                        p.set === currentPlayer.set &&
-                        p.status === "pending" &&
-                        p.name !== currentPlayer.name
-                    );
-                    if (sameSet.length >= 10) return sameSet.slice(0, 10);
-                    const others = state.auctionPool.filter(
-                      (p) =>
-                        p.set !== currentPlayer.set &&
-                        p.status === "pending" &&
-                        p.name !== currentPlayer.name
-                    );
-                    return [...sameSet, ...others].slice(0, 10);
-                  })()}
+                  upcomingPlayers={upcomingPlayers}
                   onSelectPlayer={(p) => jumpToPlayer(p.name)}
                   onRaiseBid={handleRaiseBid}
                   onSell={handleSell}

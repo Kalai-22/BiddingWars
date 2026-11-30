@@ -2,15 +2,16 @@
   min-height: 100vh;
   background: var(--bg-gradient);
   color: var(--text);
-  padding: 30px;
+  padding: 24px 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
   transition: background 0.3s ease, color 0.3s ease;
 }
 
+/* Header */
 .header {
   display: flex;
   align-items: center;
@@ -28,23 +29,19 @@
 }
 
 .brandLogo {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 12px;
   object-fit: cover;
   border: 1px solid var(--border-strong);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-}
-
-.trophy {
-  font-size: 3rem;
-  filter: drop-shadow(0 4px 15px var(--gold-glow));
+  flex-shrink: 0;
 }
 
 .title {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(2rem, 4vw, 3.2rem);
-  letter-spacing: 0.03em;
+  font-size: clamp(2rem, 3.5vw, 2.8rem);
+  letter-spacing: 0.04em;
   margin: 0;
   line-height: 1;
   background: var(--header-title);
@@ -55,22 +52,55 @@
 .subtitle {
   color: var(--muted);
   margin: 4px 0 0;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-weight: 600;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pdfDownloadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #f5c542, #d4a017);
+  color: #070b19;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px var(--gold-glow);
+  transition: all 0.2s ease;
+}
+
+.pdfDownloadBtn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 18px var(--gold-glow);
+}
+
 .resetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: #ef4444;
-  padding: 10px 20px;
+  padding: 10px 16px;
   border-radius: 10px;
   font-weight: 700;
+  font-size: 0.88rem;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .resetBtn:hover {
@@ -78,152 +108,660 @@
   border-color: rgba(239, 68, 68, 0.6);
 }
 
+/* Summary & Stats Grid */
 .statsRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
 }
 
 .statBox {
   background: var(--card-surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 18px 24px;
+  border-radius: 14px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   box-shadow: var(--shadow-card);
 }
 
 .statLabel {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--muted);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .statValue {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 2rem;
+  font-size: 1.85rem;
   line-height: 1;
   letter-spacing: 0.02em;
   color: var(--text);
 }
 
+.statSub {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Tabs */
 .tabs {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   overflow-x: auto;
 }
 
-.tab {
+.tabBtn {
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
   color: var(--pill-text);
-  padding: 10px 18px;
+  padding: 9px 18px;
   border-radius: 10px;
   cursor: pointer;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   transition: all 0.2s;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  white-space: nowrap;
 }
 
-.tab:hover {
+.tabBtn:hover {
   background: var(--pill-hover);
   color: var(--text);
 }
 
-.tabActive {
+.activeTab {
   background: var(--gold);
   color: #070b19;
   border-color: var(--gold);
-  box-shadow: 0 4px 14px var(--gold-glow);
+  box-shadow: 0 4px 12px var(--gold-glow);
 }
 
-.tabActive:hover {
+.activeTab:hover {
   background: var(--gold);
   color: #070b19;
 }
 
-.squadsGrid {
+/* Team Pills / Filter */
+.teamFilterBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+
+.allTeamsBtn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  color: var(--pill-text);
+  transition: all 0.2s;
+}
+
+.allTeamsBtn:hover {
+  background: var(--pill-hover);
+}
+
+.allTeamsActive {
+  background: var(--gold);
+  color: #070b19;
+  border-color: var(--gold);
+  box-shadow: 0 2px 8px var(--gold-glow);
+}
+
+.teamPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--pill-text);
+  transition: all 0.2s;
+}
+
+.teamPill:hover {
+  background: var(--pill-hover);
+}
+
+.activePill {
+  background: var(--card-subtle);
+  border-width: 2px;
+}
+
+.pillLogo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* All Teams Assemble Grid */
+.assembleGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 20px;
 }
 
-.teamCard {
+.teamAssembleCard {
   background: var(--card-surface);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--team-color, #1e3a8a);
-  border-radius: 16px;
-  padding: 20px;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  overflow: hidden;
   box-shadow: var(--shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.teamHeader {
+.teamAssembleCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.cardTopHeader {
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: var(--card-subtle);
 }
 
-.teamBrand {
+.cardTeamBrand {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.teamLogo {
+.cardTeamLogo {
   width: 36px;
   height: 36px;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
-.teamName {
+.cardTeamName {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 1.4rem;
-  color: var(--text);
+  font-size: 1.35rem;
   margin: 0;
+  line-height: 1.1;
+  color: var(--text);
 }
 
-.purseLeft {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 1.25rem;
-  color: var(--gold);
+.cardMetricsSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--muted);
+  flex-wrap: wrap;
 }
 
-.squadList {
+.cardMetricsSummary b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.assembleSquadList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 300px;
+  max-height: 340px;
   overflow-y: auto;
 }
 
-.squadItem {
+.assembleSquadRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  transition: background 0.15s;
+}
+
+.assembleSquadRow:last-child {
+  border-bottom: none;
+}
+
+.assembleSquadRow:hover {
   background: var(--card-subtle);
-  border-radius: 8px;
-  font-size: 0.85rem;
+}
+
+.playerLeftInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.squadIdx {
+  font-size: 0.72rem;
+  color: var(--muted);
+  width: 16px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.squadPlayerAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
   border: 1px solid var(--border);
 }
 
-.squadPlayer {
+.squadPlayerInitials {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+.squadPlayerName {
   font-weight: 700;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.squadPlayerRole {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.playerRightInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.typeBadge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.typeAuction {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.typeRtm {
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.typeRetained {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(96, 165, 250, 0.3);
 }
 
 .squadPrice {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 1.05rem;
   color: var(--gold);
+  letter-spacing: 0.02em;
+}
+
+/* Single Team Roster View */
+.singleRosterCard {
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.rosterHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.rosterLogo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.rosterTeamName {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  margin: 0;
+  line-height: 1;
+}
+
+.rosterMetrics {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.rosterMetrics b {
+  color: var(--text);
+}
+
+/* Top Buys List */
+.topBuysList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.buyCard {
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease;
+}
+
+.buyCard:hover {
+  transform: translateX(4px);
+  border-color: var(--border-strong);
+}
+
+.rankBadge {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.25rem;
+  width: 32px;
+  text-align: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.rankTop1 {
+  color: #f5c542;
+}
+
+.rankTop2 {
+  color: #cbd5e1;
+}
+
+.rankTop3 {
+  color: #f97316;
+}
+
+.buyAvatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--border-strong);
+  background: var(--card-subtle);
+}
+
+.buyInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.buyName {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.buyRole {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.buyTeamBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--card-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.buyTeamLogo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.buyPrice {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  min-width: 90px;
+  text-align: right;
+}
+
+/* Unsold Grid */
+.unsoldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.unsoldCard {
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.unsoldAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--card-subtle);
+}
+
+.unsoldName {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.unsoldSubRole {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.emptyNotice {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Printable PDF View */
+.printableReport {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .screen {
+    padding: 0 !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  .header,
+  .statsRow,
+  .tabs,
+  .teamFilterBar,
+  .assembleGrid,
+  .singleRosterCard,
+  .topBuysList,
+  .unsoldGrid {
+    display: none !important;
+  }
+
+  .printableReport {
+    display: block !important;
+    color: #111827 !important;
+    background: #ffffff !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+  }
+
+  .printHeader {
+    border-bottom: 2px solid #111827;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .printTitle {
+    font-size: 22px;
+    font-weight: 900;
+    margin: 0;
+    color: #111827;
+    letter-spacing: 0.02em;
+  }
+
+  .printSub {
+    font-size: 11px;
+    color: #4b5563;
+    margin-top: 4px;
+  }
+
+  .printStatsTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+  }
+
+  .printStatsTable th,
+  .printStatsTable td {
+    border: 1px solid #d1d5db;
+    padding: 6px 10px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .printStatsTable th {
+    background: #f3f4f6;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .printTeamBlock {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 22px;
+    border: 1px solid #9ca3af;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .printTeamHeader {
+    background: #f3f4f6;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #9ca3af;
+    font-weight: bold;
+    font-size: 13px;
+  }
+
+  .printTeamTable {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .printTeamTable th,
+  .printTeamTable td {
+    padding: 5px 8px;
+    font-size: 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+  }
+
+  .printTeamTable th {
+    background: #fafafa;
+    font-weight: 700;
+    color: #374151;
+  }
 }

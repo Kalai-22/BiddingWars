@@ -15,9 +15,6 @@ export default function UpcomingPlayers({ currentSet, players, onSelectPlayer }:
   const col1 = slots.slice(0, 5);
   const col2 = slots.slice(5, 10);
 
-  // Shorten set name for compact header tag
-  const cleanSetName = currentSet.replace(/^SET\s*\d+:\s*/i, "");
-
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -25,9 +22,6 @@ export default function UpcomingPlayers({ currentSet, players, onSelectPlayer }:
           <span className={styles.dot} />
           <span className={styles.title}>UPCOMING PLAYERS</span>
         </div>
-        <span className={styles.setTag} title={currentSet}>
-          {cleanSetName || currentSet}
-        </span>
       </div>
 
       <div className={styles.columnsWrap}>
