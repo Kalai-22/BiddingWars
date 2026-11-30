@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "BIDDING WARS - Cricket's Craziest Auction Ride",
+  description: "Cricket's Craziest Auction Ride - Official Live Auction Dashboard",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/logo.jpg",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

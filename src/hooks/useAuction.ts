@@ -1,0 +1,957 @@
+import { PLAYERS, AuctionPlayer, BID_STEPS } from "@/data/players";
+import { Team, buildTeams, SoldEntry } from "@/data/teams";
+import { useCallback, useReducer, useEffect, useState } from "react";
+
+export interface AuctionConfig {
+  initialPurseCr: number;
+  maxSquad: number;
+  minSquad: number;
+  maxOverseas: number;
+  retentionsEnabled: boolean;
+  maxRetentions: number;
+  rtmEnabled: boolean;
+  maxRtm: number;
+}
+
+export type Phase = "setup" | "retention" | "bidding" | "sold-anim" | "unsold-anim" | "finished";
+
+export interface TeamRetentionSelection {
+  [teamId: string]: string[]; // array of player names (max 3)
+}
+
+export function calculateRetentionCost(retainedPlayers: AuctionPlayer[]): {
+  totalCr: number;
+  breakdown: { player: AuctionPlayer; costCr: number }[];
+} {
+  let cappedCount = 0;
+  const breakdown = retainedPlayers.map((p) => {
+    if (!p.capped) {
+      return { player: p, costCr: 4 };
+    } else {
+      cappedCount++;
+      if (cappedCount === 1) return { player: p, costCr: 18 };
+      if (cappedCount === 2) return { player: p, costCr: 14 };
+      return { player: p, costCr: 11 };
+    }
+  });
+  const totalCr = breakdown.reduce((acc, b) => acc + b.costCr, 0);
+  return { totalCr, breakdown };
+}
+
+export interface SoldHistoryItem {
+  playerName: string;
+  teamId: string;
+  amount: number; // Lakhs
+}
+
+export interface AuctionState {
+  config: AuctionConfig;
+  phase: Phase;
+  allPlayers: AuctionPlayer[];
+  auctionPool: AuctionPlayer[];
+  currentIdx: number;
+  currentBid: number; // Lakhs
+  leadingTeam: string | null;
+  teams: Team[];
+  lastSoldPlayer: AuctionPlayer | null;
+  lastSoldTeam: Team | null;
+  retentions: TeamRetentionSelection;
+  soldHistory?: SoldHistoryItem[];
+}
+
+type Action =
+  | { type: "START_SETUP"; config: AuctionConfig }
+  | { type: "CONFIRM_RETENTIONS"; retentions: TeamRetentionSelection; updatedPlayers?: AuctionPlayer[] }
+  | { type: "RAISE_BID"; teamId: string; amount: number; isAbsolute?: boolean }
+  | { type: "SELL"; isRtm?: boolean }
+  | { type: "UNSOLD" }
+  | { type: "NEXT" }
+  | { type: "FINISH" }
+  | { type: "RESET" }
+  | { type: "LOAD"; state: AuctionState }
+  | { type: "JUMP_TO_PLAYER"; playerName: string }
+  | { type: "UNDO_SELL" }
+  | { type: "ADD_PLAYER"; player: AuctionPlayer }
+  | { type: "REMOVE_PLAYER"; playerName: string }
+  | { type: "LOAD_PRESET_POOL"; players: AuctionPlayer[] }
+  | { type: "UPDATE_CONFIG"; config: AuctionConfig }
+  | { type: "START_ACCELERATED_ROUND" }
+  | {
+      type: "EDIT_SOLD_PLAYER";
+      playerName: string;
+      newTeamId: string;
+      newAmountLakhs: number;
+      newType: "AUCTION" | "RTM" | "RETAINED";
+    }
+  | {
+      type: "RETAIN_PLAYER";
+      playerName: string;
+      teamId: string;
+      amountLakhs: number;
+    };
+
+export const DEFAULT_CONFIG: AuctionConfig = {
+  initialPurseCr: 125,
+  maxSquad: 25,
+  minSquad: 18,
+  maxOverseas: 8,
+  retentionsEnabled: true,
+  maxRetentions: 3,
+  rtmEnabled: true,
+  maxRtm: 2,
+};
+
+// Default initial retentions: empty by default so all 269 players enter live auction
+export const DEFAULT_RETENTIONS: TeamRetentionSelection = {};
+
+export function initAuctionData(
+  config: AuctionConfig = DEFAULT_CONFIG,
+  customRetentions?: TeamRetentionSelection
+) {
+  const baseTeams = buildTeams(config.initialPurseCr);
+  const retMap = customRetentions || {};
+
+  if (!config.retentionsEnabled) {
+    const all = PLAYERS.map((p) => ({
+      ...p,
+      status: "pending" as const,
+      soldTo: undefined,
+      soldFor: undefined,
+    }));
+    return {
+      teams: baseTeams,
+      allPlayers: all,
+      auctionPool: all,
+      retentions: {},
+    };
+  }
+
+  // Filter retentions to maxRetentions limit
+  const cappedRetMap: TeamRetentionSelection = {};
+  for (const [tId, names] of Object.entries(retMap)) {
+    cappedRetMap[tId] = names.slice(0, config.maxRetentions);
+  }
+
+  const retainedNames = new Set(Object.values(cappedRetMap).flat());
+  const retentionPriceMap = new Map<string, number>();
+
+  const updatedTeams = baseTeams.map((team) => {
+    const teamRetainedNames = cappedRetMap[team.id] || [];
+    const retainedList = PLAYERS.filter((p) => teamRetainedNames.includes(p.name));
+    const { totalCr, breakdown } = calculateRetentionCost(retainedList);
+    const deductionLakhs = totalCr * 100;
+
+    breakdown.forEach((b) => {
+      retentionPriceMap.set(b.player.name, b.costCr * 100);
+    });
+
+    const retainedSquadEntries: SoldEntry[] = breakdown.map((b) => ({
+      playerName: b.player.name,
+      amount: b.costCr * 100,
+      role: b.player.role,
+      overseas: b.player.overseas,
+      isRetained: true,
+    }));
+
+    const overseasCount = retainedList.filter((p) => p.overseas).length;
+
+    return {
+      ...team,
+      purse: Math.max(0, team.initialPurse - deductionLakhs),
+      squad: retainedSquadEntries,
+      overseas: overseasCount,
+      rtmUsed: 0,
+    };
+  });
+
+  const updatedAll = PLAYERS.map((player) => {
+    if (retainedNames.has(player.name)) {
+      const teamId = Object.keys(cappedRetMap).find((tId) => (cappedRetMap[tId] || []).includes(player.name));
+      return {
+        ...player,
+        status: "retained" as const,
+        soldTo: teamId,
+        soldFor: retentionPriceMap.get(player.name) || 400,
+      };
+    }
+    return {
+      ...player,
+      status: "pending" as const,
+    };
+  });
+
+  const pool = updatedAll.filter((p) => p.status !== "retained");
+
+  return {
+    teams: updatedTeams,
+    allPlayers: updatedAll,
+    auctionPool: pool,
+    retentions: cappedRetMap,
+  };
+}
+
+export function createInitialState(): AuctionState {
+  const init = initAuctionData(DEFAULT_CONFIG);
+  return {
+    config: DEFAULT_CONFIG,
+    phase: "bidding",
+    allPlayers: init.allPlayers,
+    auctionPool: init.auctionPool,
+    currentIdx: 0,
+    currentBid: init.auctionPool[0]?.basePrice ?? 20,
+    leadingTeam: null,
+    teams: init.teams,
+    lastSoldPlayer: null,
+    lastSoldTeam: null,
+    retentions: init.retentions,
+    soldHistory: [],
+  };
+}
+
+function reducer(state: AuctionState, action: Action): AuctionState {
+  switch (action.type) {
+    case "LOAD": {
+      const loaded = action.state;
+      // Gather all sold players from allPlayers
+      const soldFromAll = (loaded.allPlayers || [])
+        .filter((p) => p.status === "sold" && p.soldTo)
+        .map((p) => ({
+          playerName: p.name,
+          teamId: p.soldTo!,
+          amount: p.soldFor || 0,
+        }));
+
+      // Preserve existing soldHistory order, and merge in any previously sold players from allPlayers
+      const existingNames = new Set((loaded.soldHistory || []).map((h) => h.playerName));
+      const missingSold = soldFromAll.filter((p) => !existingNames.has(p.playerName));
+      const mergedHistory = [...missingSold, ...(loaded.soldHistory || [])];
+
+      return {
+        ...loaded,
+        soldHistory: mergedHistory,
+      };
+    }
+
+    case "START_SETUP":
+      return {
+        ...state,
+        config: action.config,
+        teams: buildTeams(action.config.initialPurseCr),
+        phase: "retention",
+      };
+
+    case "CONFIRM_RETENTIONS": {
+      const retMap = action.retentions;
+      const retainedPlayerNames = new Set(Object.values(retMap).flat());
+      const playerSource = action.updatedPlayers || state.allPlayers;
+
+      // Update teams with retained players and purse deductions
+      const updatedTeams = state.teams.map((team) => {
+        const teamRetainedNames = retMap[team.id] || [];
+        const retainedList = playerSource.filter((p) => teamRetainedNames.includes(p.name));
+        const { totalCr, breakdown } = calculateRetentionCost(retainedList);
+        const deductionLakhs = totalCr * 100;
+
+        const retainedSquadEntries: SoldEntry[] = breakdown.map((b) => ({
+          playerName: b.player.name,
+          amount: b.costCr * 100,
+          role: b.player.role,
+          overseas: b.player.overseas,
+        }));
+
+        const overseasCount = retainedList.filter((p) => p.overseas).length;
+
+        return {
+          ...team,
+          purse: Math.max(0, team.initialPurse - deductionLakhs),
+          squad: retainedSquadEntries,
+          overseas: overseasCount,
+        };
+      });
+
+      // Mark retained players in allPlayers
+      const updatedAllPlayers = playerSource.map((player) => {
+        if (retainedPlayerNames.has(player.name)) {
+          const teamId = Object.keys(retMap).find((tId) => (retMap[tId] || []).includes(player.name));
+          return {
+            ...player,
+            status: "retained" as const,
+            soldTo: teamId,
+          };
+        }
+        return {
+          ...player,
+          status: "pending" as const,
+        };
+      });
+
+      // Filter out retained players so they cannot be in the auction pool
+      const pool = updatedAllPlayers.filter((p) => p.status !== "retained");
+
+      return {
+        ...state,
+        phase: "bidding",
+        retentions: retMap,
+        teams: updatedTeams,
+        allPlayers: updatedAllPlayers,
+        auctionPool: pool,
+        currentIdx: 0,
+        currentBid: pool[0]?.basePrice ?? 20,
+        leadingTeam: null,
+        soldHistory: state.soldHistory || [],
+      };
+    }
+
+    case "RAISE_BID": {
+      if (state.phase !== "bidding") return state;
+      const team = state.teams.find((t) => t.id === action.teamId);
+      if (!team) return state;
+      const newBid = action.isAbsolute ? action.amount : state.currentBid + action.amount;
+      if (newBid > team.purse) return state;
+      return { ...state, currentBid: newBid, leadingTeam: action.teamId };
+    }
+
+    case "SELL": {
+      if (state.phase !== "bidding" || !state.leadingTeam) return state;
+      const player = state.auctionPool[state.currentIdx];
+      if (!player) return state;
+
+      const isRtm = !!action.isRtm;
+
+      const updatedPlayer: AuctionPlayer = {
+        ...player,
+        status: "sold",
+        soldTo: state.leadingTeam,
+        soldFor: state.currentBid,
+        isRtm: isRtm,
+      };
+
+      const soldTeamSnapshot = state.teams.find((t) => t.id === state.leadingTeam)!;
+      const entry: SoldEntry = {
+        playerName: player.name,
+        amount: state.currentBid,
+        role: player.role,
+        overseas: player.overseas,
+        isRtm: isRtm,
+      };
+
+      const updatedTeams = state.teams.map((t) => {
+        if (t.id !== state.leadingTeam) return t;
+        return {
+          ...t,
+          purse: t.purse - state.currentBid,
+          squad: [...t.squad, entry],
+          overseas: t.overseas + (player.overseas ? 1 : 0),
+          rtmUsed: (t.rtmUsed || 0) + (isRtm ? 1 : 0),
+        };
+      });
+
+      const updatedPool = state.auctionPool.map((p, i) => (i === state.currentIdx ? updatedPlayer : p));
+      const updatedAll = state.allPlayers.map((p) => (p.name === player.name ? updatedPlayer : p));
+
+      const historyItem: SoldHistoryItem = {
+        playerName: player.name,
+        teamId: state.leadingTeam,
+        amount: state.currentBid,
+      };
+
+      return {
+        ...state,
+        phase: "sold-anim",
+        auctionPool: updatedPool,
+        allPlayers: updatedAll,
+        teams: updatedTeams,
+        lastSoldPlayer: updatedPlayer,
+        lastSoldTeam: { ...soldTeamSnapshot },
+        soldHistory: [...(state.soldHistory || []), historyItem],
+      };
+    }
+
+    case "UNSOLD": {
+      if (state.phase !== "bidding") return state;
+      const player = state.auctionPool[state.currentIdx];
+      if (!player) return state;
+
+      const updatedPlayer: AuctionPlayer = { ...player, status: "unsold" };
+      const updatedPool = state.auctionPool.map((p, i) => (i === state.currentIdx ? updatedPlayer : p));
+      const updatedAll = state.allPlayers.map((p) => (p.name === player.name ? updatedPlayer : p));
+
+      return {
+        ...state,
+        phase: "unsold-anim",
+        auctionPool: updatedPool,
+        allPlayers: updatedAll,
+        lastSoldPlayer: updatedPlayer,
+        lastSoldTeam: null,
+      };
+    }
+
+    case "NEXT": {
+      let next = state.currentIdx + 1;
+      while (next < state.auctionPool.length && state.auctionPool[next].status !== "pending") {
+        next++;
+      }
+      if (next >= state.auctionPool.length) return { ...state, phase: "finished" };
+      return {
+        ...state,
+        phase: "bidding",
+        currentIdx: next,
+        currentBid: state.auctionPool[next].basePrice,
+        leadingTeam: null,
+      };
+    }
+
+    case "JUMP_TO_PLAYER": {
+      if (state.phase !== "bidding") return state;
+      const idx = state.auctionPool.findIndex(
+        (p) => p.name === action.playerName && p.status === "pending"
+      );
+      if (idx === -1) return state;
+      return {
+        ...state,
+        currentIdx: idx,
+        currentBid: state.auctionPool[idx].basePrice,
+        leadingTeam: null,
+      };
+    }
+
+    case "UNDO_SELL": {
+      // Only valid when we have a sold-player snapshot to revert
+      if (!state.lastSoldPlayer || !state.lastSoldTeam) return state;
+      const player = state.lastSoldPlayer;
+      const teamSnapshot = state.lastSoldTeam; // team state BEFORE the sale
+
+      // Revert player back to pending
+      const revertedPlayer: AuctionPlayer = {
+        ...player,
+        status: "pending",
+        soldTo: undefined,
+        soldFor: undefined,
+      };
+
+      const updatedPool = state.auctionPool.map((p) =>
+        p.name === player.name ? revertedPlayer : p
+      );
+      const updatedAll = state.allPlayers.map((p) =>
+        p.name === player.name ? revertedPlayer : p
+      );
+
+      // Restore team to its pre-sale snapshot
+      const updatedTeams = state.teams.map((t) =>
+        t.id === teamSnapshot.id ? teamSnapshot : t
+      );
+
+      // Jump back to that player's slot
+      const playerIdx = updatedPool.findIndex((p) => p.name === player.name);
+
+      return {
+        ...state,
+        phase: "bidding",
+        auctionPool: updatedPool,
+        allPlayers: updatedAll,
+        teams: updatedTeams,
+        currentIdx: playerIdx !== -1 ? playerIdx : state.currentIdx,
+        currentBid: revertedPlayer.basePrice,
+        leadingTeam: null,
+        lastSoldPlayer: null,
+        lastSoldTeam: null,
+        soldHistory: (state.soldHistory || []).filter((h) => h.playerName !== player.name),
+      };
+    }
+
+    case "ADD_PLAYER": {
+      const newPlayer: AuctionPlayer = {
+        ...action.player,
+        status: "pending",
+      };
+      const updatedAll = [...state.allPlayers, newPlayer];
+      const updatedPool = [...state.auctionPool, newPlayer];
+      return {
+        ...state,
+        allPlayers: updatedAll,
+        auctionPool: updatedPool,
+      };
+    }
+
+    case "REMOVE_PLAYER": {
+      const name = action.playerName;
+      const updatedAll = state.allPlayers.filter((p) => p.name !== name);
+      const updatedPool = state.auctionPool.filter((p) => p.name !== name);
+      const newIdx = Math.min(state.currentIdx, Math.max(0, updatedPool.length - 1));
+      return {
+        ...state,
+        allPlayers: updatedAll,
+        auctionPool: updatedPool,
+        currentIdx: newIdx,
+        currentBid: updatedPool[newIdx]?.basePrice ?? 20,
+        soldHistory: (state.soldHistory || []).filter((h) => h.playerName !== name),
+      };
+    }
+
+    case "LOAD_PRESET_POOL": {
+      const incoming = action.players;
+      const retMap = state.retentions || {};
+      const retainedPlayerNames = new Set(Object.values(retMap).flat());
+
+      const updatedAll = incoming.map((p) => {
+        if (retainedPlayerNames.has(p.name)) {
+          const teamId = Object.keys(retMap).find((tId) => (retMap[tId] || []).includes(p.name));
+          return {
+            ...p,
+            status: "retained" as const,
+            soldTo: teamId,
+          };
+        }
+        return {
+          ...p,
+          status: "pending" as const,
+        };
+      });
+
+      const pool = updatedAll.filter((p) => p.status !== "retained");
+
+      return {
+        ...state,
+        allPlayers: updatedAll,
+        auctionPool: pool,
+        currentIdx: 0,
+        currentBid: pool[0]?.basePrice ?? 20,
+        leadingTeam: null,
+      };
+    }
+
+    case "UPDATE_CONFIG": {
+      const newConfig = action.config;
+
+      // Handle retentions enable/disable toggle
+      let updatedAllPlayers = state.allPlayers;
+      let updatedRetMap = state.retentions;
+      let updatedTeams = state.teams;
+
+      if (!newConfig.retentionsEnabled && state.config.retentionsEnabled) {
+        // Retentions were disabled: release retained players back to pending and refund their cost
+        updatedAllPlayers = state.allPlayers.map((p) =>
+          p.status === "retained"
+            ? { ...p, status: "pending" as const, soldTo: undefined, soldFor: undefined }
+            : p
+        );
+        updatedRetMap = {};
+        updatedTeams = state.teams.map((t) => {
+          // Remove retention entries from squad
+          const nonRetentionSquad = t.squad.filter(
+            (s) => !Object.values(state.retentions).flat().includes(s.playerName)
+          );
+          const nonRetentionSpent = nonRetentionSquad.reduce((acc, s) => acc + s.amount, 0);
+          const newInitial = newConfig.initialPurseCr * 100;
+          return {
+            ...t,
+            initialPurse: newInitial,
+            purse: Math.max(0, newInitial - nonRetentionSpent),
+            squad: nonRetentionSquad,
+            overseas: nonRetentionSquad.filter((s) => s.overseas).length,
+          };
+        });
+      } else if (newConfig.retentionsEnabled && !state.config.retentionsEnabled) {
+        // Retentions were enabled from disabled: maintain current user retentions (no automatic stars)
+        updatedRetMap = state.retentions || {};
+        updatedTeams = state.teams.map((t) => {
+          const newInitial = newConfig.initialPurseCr * 100;
+          const currentSpent = t.initialPurse - t.purse;
+          return {
+            ...t,
+            initialPurse: newInitial,
+            purse: Math.max(0, newInitial - currentSpent),
+          };
+        });
+      } else {
+        // Just purse or squad limits changed
+        updatedTeams = state.teams.map((t) => {
+          const newInitial = newConfig.initialPurseCr * 100;
+          const currentSpent = t.initialPurse - t.purse;
+          return {
+            ...t,
+            initialPurse: newInitial,
+            purse: Math.max(0, newInitial - currentSpent),
+          };
+        });
+      }
+
+      const pool = updatedAllPlayers.filter((p) => p.status !== "retained");
+
+      return {
+        ...state,
+        config: newConfig,
+        retentions: updatedRetMap,
+        allPlayers: updatedAllPlayers,
+        auctionPool: pool,
+        teams: updatedTeams,
+      };
+    }
+
+    case "START_ACCELERATED_ROUND": {
+      const unsoldPlayers = state.allPlayers.filter((p) => p.status === "unsold");
+      if (unsoldPlayers.length === 0) return state;
+
+      const resetUnsold = unsoldPlayers.map((p) => ({
+        ...p,
+        status: "pending" as const,
+        set: "SET: ACCELERATED ROUND",
+        soldTo: undefined,
+        soldFor: undefined,
+      }));
+
+      const resetNames = new Set(resetUnsold.map((p) => p.name));
+      const updatedAll = state.allPlayers.map((p) => {
+        if (resetNames.has(p.name)) {
+          return resetUnsold.find((u) => u.name === p.name)!;
+        }
+        return p;
+      });
+
+      return {
+        ...state,
+        phase: "bidding",
+        allPlayers: updatedAll,
+        auctionPool: resetUnsold,
+        currentIdx: 0,
+        currentBid: resetUnsold[0]?.basePrice ?? 20,
+        leadingTeam: null,
+      };
+    }
+
+    case "EDIT_SOLD_PLAYER": {
+      const { playerName, newTeamId, newAmountLakhs, newType } = action;
+      const player = state.allPlayers.find((p) => p.name === playerName);
+      if (!player) return state;
+
+      const oldTeamId = player.soldTo;
+      const oldAmount = player.soldFor || 0;
+      const oldIsRtm = !!player.isRtm;
+      const oldIsRetained = player.status === "retained";
+
+      const newIsRtm = newType === "RTM";
+      const newIsRetained = newType === "RETAINED";
+      const newStatus = newIsRetained ? ("retained" as const) : ("sold" as const);
+
+      // Update retentions map
+      let updatedRetMap = { ...state.retentions };
+      if (oldIsRetained && oldTeamId) {
+        updatedRetMap[oldTeamId] = (updatedRetMap[oldTeamId] || []).filter((n) => n !== playerName);
+      }
+      if (newIsRetained) {
+        if (!updatedRetMap[newTeamId]) updatedRetMap[newTeamId] = [];
+        if (!updatedRetMap[newTeamId].includes(playerName)) {
+          updatedRetMap[newTeamId] = [...updatedRetMap[newTeamId], playerName];
+        }
+      }
+
+      // Update teams accurately
+      const updatedTeams = state.teams.map((t) => {
+        let teamRtmUsed = t.rtmUsed || 0;
+        if (oldIsRtm && t.id === oldTeamId) {
+          teamRtmUsed = Math.max(0, teamRtmUsed - 1);
+        }
+        if (newIsRtm && t.id === newTeamId) {
+          teamRtmUsed = teamRtmUsed + 1;
+        }
+
+        if (oldTeamId === newTeamId && t.id === newTeamId) {
+          // Same team, update amount and entry
+          const diff = oldAmount - newAmountLakhs;
+          const updatedSquad = t.squad.map((s) =>
+            s.playerName === playerName
+              ? {
+                  ...s,
+                  amount: newAmountLakhs,
+                  isRtm: newIsRtm,
+                  isRetained: newIsRetained,
+                }
+              : s
+          );
+          return {
+            ...t,
+            purse: t.purse + diff,
+            squad: updatedSquad,
+            rtmUsed: teamRtmUsed,
+          };
+        }
+
+        if (t.id === oldTeamId) {
+          // Refund old team and remove squad entry
+          const updatedSquad = t.squad.filter((s) => s.playerName !== playerName);
+          return {
+            ...t,
+            purse: t.purse + oldAmount,
+            squad: updatedSquad,
+            overseas: Math.max(0, t.overseas - (player.overseas ? 1 : 0)),
+            rtmUsed: teamRtmUsed,
+          };
+        }
+
+        if (t.id === newTeamId) {
+          // Charge new team and add squad entry
+          const newEntry: SoldEntry = {
+            playerName: player.name,
+            amount: newAmountLakhs,
+            role: player.role,
+            overseas: player.overseas,
+            isRtm: newIsRtm,
+            isRetained: newIsRetained,
+          };
+          return {
+            ...t,
+            purse: t.purse - newAmountLakhs,
+            squad: [...t.squad, newEntry],
+            overseas: t.overseas + (player.overseas ? 1 : 0),
+            rtmUsed: teamRtmUsed,
+          };
+        }
+
+        return {
+          ...t,
+          rtmUsed: teamRtmUsed,
+        };
+      });
+
+      const updatedPlayer: AuctionPlayer = {
+        ...player,
+        status: newStatus,
+        soldTo: newTeamId,
+        soldFor: newAmountLakhs,
+        isRtm: newIsRtm,
+      };
+
+      const updatedAll = state.allPlayers.map((p) => (p.name === playerName ? updatedPlayer : p));
+      let updatedPool = state.auctionPool;
+      if (newIsRetained) {
+        updatedPool = state.auctionPool.filter((p) => p.name !== playerName);
+      } else {
+        const inPool = state.auctionPool.some((p) => p.name === playerName);
+        if (inPool) {
+          updatedPool = state.auctionPool.map((p) => (p.name === playerName ? updatedPlayer : p));
+        } else {
+          updatedPool = [...state.auctionPool, updatedPlayer];
+        }
+      }
+
+      // Update soldHistory
+      const updatedHistory = (state.soldHistory || []).map((h) =>
+        h.playerName === playerName
+          ? { ...h, teamId: newTeamId, amount: newAmountLakhs }
+          : h
+      );
+
+      return {
+        ...state,
+        allPlayers: updatedAll,
+        auctionPool: updatedPool,
+        teams: updatedTeams,
+        retentions: updatedRetMap,
+        soldHistory: updatedHistory,
+      };
+    }
+
+    case "RETAIN_PLAYER": {
+      const { playerName, teamId, amountLakhs } = action;
+      const player = state.allPlayers.find((p) => p.name === playerName);
+      if (!player) return state;
+
+      const updatedPlayer: AuctionPlayer = {
+        ...player,
+        status: "retained",
+        soldTo: teamId,
+        soldFor: amountLakhs,
+        isRtm: false,
+      };
+
+      const updatedAll = state.allPlayers.map((p) => (p.name === playerName ? updatedPlayer : p));
+      const updatedPool = state.auctionPool.filter((p) => p.name !== playerName);
+
+      // Update retentions map
+      const currentTeamRet = state.retentions[teamId] || [];
+      const updatedRetMap = {
+        ...state.retentions,
+        [teamId]: [...currentTeamRet.filter((n) => n !== playerName), playerName],
+      };
+
+      // Update teams
+      const updatedTeams = state.teams.map((t) => {
+        if (t.id !== teamId) return t;
+        const newEntry: SoldEntry = {
+          playerName: player.name,
+          amount: amountLakhs,
+          role: player.role,
+          overseas: player.overseas,
+          isRetained: true,
+        };
+        return {
+          ...t,
+          purse: Math.max(0, t.purse - amountLakhs),
+          squad: [...t.squad, newEntry],
+          overseas: t.overseas + (player.overseas ? 1 : 0),
+        };
+      });
+
+      const historyItem: SoldHistoryItem = {
+        playerName: player.name,
+        teamId,
+        amount: amountLakhs,
+      };
+
+      return {
+        ...state,
+        allPlayers: updatedAll,
+        auctionPool: updatedPool,
+        teams: updatedTeams,
+        retentions: updatedRetMap,
+        soldHistory: [...(state.soldHistory || []).filter((h) => h.playerName !== playerName), historyItem],
+      };
+    }
+
+    case "FINISH":
+      return { ...state, phase: "finished" };
+
+    case "RESET": {
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("ipl_auction_v3");
+          localStorage.removeItem("ipl_auction_v4");
+        } catch {}
+      }
+      return createInitialState();
+    }
+
+    default:
+      return state;
+  }
+}
+
+const SAVE_KEY = "ipl_auction_v4";
+
+export function useAuction() {
+  const [state, dispatch] = useReducer(reducer, undefined, createInitialState);
+  const [hasSaved, setHasSaved] = useState(false);
+  const [isClientLoaded, setIsClientLoaded] = useState(false);
+
+  // Restore saved state only after client mount to eliminate Next.js hydration error
+  useEffect(() => {
+    setIsClientLoaded(true);
+    try {
+      const saved = localStorage.getItem(SAVE_KEY);
+      if (saved) {
+        setHasSaved(true);
+        const parsed = JSON.parse(saved) as AuctionState;
+        if (parsed.phase && parsed.phase !== "setup") {
+          dispatch({ type: "LOAD", state: parsed });
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Persist state to localStorage on updates
+  useEffect(() => {
+    if (isClientLoaded && state.phase !== "setup") {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+  }, [state, isClientLoaded]);
+
+  const startSetup = useCallback((cfg: AuctionConfig) => dispatch({ type: "START_SETUP", config: cfg }), []);
+  const confirmRetentions = useCallback(
+    (retentions: TeamRetentionSelection, updatedPlayers?: AuctionPlayer[]) =>
+      dispatch({ type: "CONFIRM_RETENTIONS", retentions, updatedPlayers }),
+    []
+  );
+  const raiseBid = useCallback(
+    (teamId: string, amount: number, isAbsolute?: boolean) =>
+      dispatch({ type: "RAISE_BID", teamId, amount, isAbsolute }),
+    []
+  );
+  const sell = useCallback((isRtm?: boolean) => dispatch({ type: "SELL", isRtm }), []);
+  const markUnsold = useCallback(() => dispatch({ type: "UNSOLD" }), []);
+  const next = useCallback(() => dispatch({ type: "NEXT" }), []);
+  const finish = useCallback(() => dispatch({ type: "FINISH" }), []);
+  const reset = useCallback(() => {
+    if (typeof window !== "undefined") localStorage.removeItem(SAVE_KEY);
+    dispatch({ type: "RESET" });
+  }, []);
+  const jumpToPlayer = useCallback(
+    (playerName: string) => dispatch({ type: "JUMP_TO_PLAYER", playerName }),
+    []
+  );
+  const undoSell = useCallback(() => dispatch({ type: "UNDO_SELL" }), []);
+  const addPlayer = useCallback(
+    (player: AuctionPlayer) => dispatch({ type: "ADD_PLAYER", player }),
+    []
+  );
+  const removePlayer = useCallback(
+    (playerName: string) => dispatch({ type: "REMOVE_PLAYER", playerName }),
+    []
+  );
+  const loadPresetPool = useCallback(
+    (players: AuctionPlayer[]) => dispatch({ type: "LOAD_PRESET_POOL", players }),
+    []
+  );
+  const updateConfig = useCallback(
+    (config: AuctionConfig) => dispatch({ type: "UPDATE_CONFIG", config }),
+    []
+  );
+  const startAcceleratedRound = useCallback(
+    () => dispatch({ type: "START_ACCELERATED_ROUND" }),
+    []
+  );
+  const editSoldPlayer = useCallback(
+    (
+      playerName: string,
+      newTeamId: string,
+      newAmountLakhs: number,
+      newType: "AUCTION" | "RTM" | "RETAINED"
+    ) => dispatch({ type: "EDIT_SOLD_PLAYER", playerName, newTeamId, newAmountLakhs, newType }),
+    []
+  );
+  const retainPlayer = useCallback(
+    (playerName: string, teamId: string, amountLakhs: number) =>
+      dispatch({ type: "RETAIN_PLAYER", playerName, teamId, amountLakhs }),
+    []
+  );
+
+  const currentPlayer = state.auctionPool[state.currentIdx];
+  const totalSold = state.auctionPool.filter((p) => p.status === "sold").length;
+  const totalUnsold = state.auctionPool.filter((p) => p.status === "unsold").length;
+  const totalPending = state.auctionPool.filter((p) => p.status === "pending").length;
+
+  const bidSteps = BID_STEPS.filter((s) => {
+    if (!state.leadingTeam) return true;
+    const team = state.teams.find((t) => t.id === state.leadingTeam);
+    return team ? state.currentBid + s <= team.purse : true;
+  });
+
+  return {
+    state,
+    currentPlayer,
+    totalSold,
+    totalUnsold,
+    totalPending,
+    bidSteps,
+    hasSaved,
+    isClientLoaded,
+    startSetup,
+    confirmRetentions,
+    raiseBid,
+    sell,
+    markUnsold,
+    next,
+    finish,
+    reset,
+    jumpToPlayer,
+    undoSell,
+    addPlayer,
+    removePlayer,
+    loadPresetPool,
+    updateConfig,
+    startAcceleratedRound,
+    editSoldPlayer,
+    retainPlayer,
+  };
+}

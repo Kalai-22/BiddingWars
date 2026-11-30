@@ -1,0 +1,202 @@
+.sidebar {
+  width: 320px;
+  background: var(--sidebar-bg, rgba(255, 255, 255, 0.95));
+  border-right: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  flex-shrink: 0;
+  backdrop-filter: blur(14px);
+  z-index: 15;
+  box-shadow: 2px 0 14px rgba(15, 23, 42, 0.03);
+}
+
+.sidebarHeader {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--card-subtle, #f8fafc);
+  flex-shrink: 0;
+}
+
+.headerTitleWrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebarTitle {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  color: var(--gold, #b48316);
+}
+
+.teamCount {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  background: rgba(180, 131, 22, 0.12);
+  color: var(--gold-dark, #926405);
+  border: 1px solid rgba(180, 131, 22, 0.3);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-weight: 800;
+}
+
+.sidebarSub {
+  font-size: 0.62rem;
+  color: var(--muted, #64748b);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* 2 columns with 5 teams each */
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.list::-webkit-scrollbar {
+  width: 4px;
+}
+.list::-webkit-scrollbar-thumb {
+  background: var(--border-strong, rgba(15, 23, 42, 0.15));
+  border-radius: 2px;
+}
+
+/* Square shaped team card with high-visibility details */
+.teamCard {
+  background: var(--card-surface, #ffffff);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.09));
+  border-top: 3px solid var(--team-color);
+  border-radius: 10px;
+  padding: 8px 9px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  min-height: 104px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.teamCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong, rgba(15, 23, 42, 0.22));
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08), 0 0 10px var(--gold-glow);
+}
+
+.leadingCard {
+  background: rgba(245, 158, 11, 0.08) !important;
+  border-color: rgba(217, 119, 6, 0.6) !important;
+  border-top-color: var(--team-color) !important;
+  box-shadow: 0 0 16px var(--gold-glow);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brandWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.teamId {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  color: var(--team-color);
+  line-height: 1;
+}
+
+.leadBadge {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: #d97706;
+  padding: 1px 5px;
+  border-radius: 3px;
+  letter-spacing: 0.04em;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.7;
+  }
+}
+
+.purseWrap {
+  display: flex;
+  align-items: baseline;
+}
+
+.purse {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.22rem;
+  color: var(--text, #0f172a);
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.meter {
+  height: 4px;
+  background: var(--card-subtle, #f1f5f9);
+  border-radius: 2px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.cardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.metaBadge {
+  font-size: 0.68rem;
+  color: var(--muted, #475569);
+  background: var(--card-subtle, #f1f5f9);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.06));
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.metaBadge b {
+  color: var(--text, #0f172a);
+  font-weight: 800;
+}

@@ -1,0 +1,252 @@
+.bar {
+  height: 42px;
+  background: var(--ticker-bg, rgba(255, 255, 255, 0.96));
+  border-top: 1px solid var(--border-strong, rgba(180, 131, 22, 0.25));
+  box-shadow: 0 -3px 16px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  z-index: 20;
+  backdrop-filter: blur(14px);
+  flex-shrink: 0;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--badge-bg);
+  border-right: 1px solid var(--badge-border);
+  padding: 0 18px;
+  height: 100%;
+  flex-shrink: 0;
+  z-index: 2;
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.08);
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.pulseDot {
+  width: 9px;
+  height: 9px;
+  background: #22c55e;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #22c55e;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.6;
+  }
+}
+
+.badgeTitle {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
+  color: var(--badge-title-color);
+  white-space: nowrap;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+.badgeCount {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 900;
+  background: #f5c542;
+  color: #070b19;
+  border-radius: 6px;
+  padding: 2px 9px;
+  min-width: 28px;
+  text-align: center;
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.5);
+  line-height: 1.2;
+}
+
+.trackWrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+
+.emptyNotice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 20px;
+  font-size: 0.8rem;
+  color: var(--muted, #64748b);
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.tickerTrack {
+  display: inline-flex;
+  align-items: center;
+  gap: 56px;
+  white-space: nowrap;
+  width: max-content;
+  will-change: transform;
+  animation-name: scrollCycle;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+.tickerTrack:hover {
+  animation-play-state: paused;
+}
+
+@keyframes scrollCycle {
+  0% {
+    transform: translateX(calc(100vw - 180px));
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.newsBit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  flex-shrink: 0;
+}
+
+/* Orange color latest capsule with generous spacing */
+.latestTag {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #ffffff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.4);
+  margin-right: 6px;
+}
+
+/* Gold color Top Buys capsule */
+.topBuysTag {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+  margin-right: 6px;
+}
+
+.rankGold {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  padding: 0 7px;
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+}
+
+.rankSilver {
+  background: linear-gradient(135deg, #64748b, #475569);
+  color: #fff;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  padding: 0 7px;
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(100, 116, 139, 0.35);
+}
+
+.rankBronze {
+  background: linear-gradient(135deg, #b45309, #78350f);
+  color: #fff;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  padding: 0 7px;
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(180, 83, 9, 0.35);
+}
+
+.rankGeneral {
+  background: var(--card-subtle, #f1f5f9);
+  color: var(--text, #334155);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.15));
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  padding: 0 7px;
+  border-radius: 4px;
+}
+
+.newsIcon {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.playerName {
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  letter-spacing: 0.02em;
+}
+
+.arrow {
+  color: var(--muted, #94a3b8);
+  font-size: 0.72rem;
+}
+
+.teamTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  background: var(--card-subtle, #f8fafc);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+  border-radius: 4px;
+  padding: 1px 7px;
+  line-height: 1.1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.teamLogo {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.soldAmt {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.12rem;
+  color: var(--gold, #b48316);
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+.sep {
+  color: var(--gold-glow, rgba(180, 131, 22, 0.45));
+  font-size: 0.6rem;
+  margin-left: 20px;
+}

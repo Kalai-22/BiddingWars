@@ -1,0 +1,443 @@
+.screen {
+  min-height: 100vh;
+  background: var(--bg-gradient);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  gap: 20px;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+
+.headerInfo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.backBtn {
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  color: var(--pill-text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.backBtn:hover {
+  background: var(--pill-hover);
+  color: var(--text);
+}
+
+.title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  margin: 0;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  background: var(--header-title);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.secondaryBtn {
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  color: var(--pill-text);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.secondaryBtn:hover {
+  background: var(--pill-hover);
+}
+
+.proceedBtn {
+  background: linear-gradient(135deg, #f5c542, #d4a017);
+  color: #1a0e00;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(245, 197, 66, 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.proceedBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(245, 197, 66, 0.5);
+}
+
+.rulesBanner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--card-surface);
+  border: 1px dashed var(--gold);
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 0.85rem;
+  color: var(--text);
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-card);
+}
+
+.ruleItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ruleBadge {
+  background: rgba(180, 131, 22, 0.15);
+  color: var(--gold);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.ruleBadgeUncapped {
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.ruleDivider {
+  color: var(--border-strong);
+}
+
+.teamTabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.teamTab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-surface);
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.tabLogo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.tabCountBadge {
+  background: var(--card-subtle);
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  border-radius: 99px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.activeTeamTab {
+  background: var(--card-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.teamBanner {
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--team-color, #1e3a8a);
+  border-radius: 16px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.teamBannerLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bannerLogo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.bannerTeamName {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  margin: 0;
+  line-height: 1;
+  color: var(--text);
+}
+
+.bannerSquadMeta {
+  display: flex;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.teamBannerRight {
+  display: flex;
+  gap: 20px;
+}
+
+.calcBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.calcLabel {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.calcVal {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.rosterSection {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.rosterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.playerCard {
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  box-shadow: var(--shadow-card);
+}
+
+.playerCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.playerCardRetained {
+  background: var(--card-surface);
+  box-shadow: 0 4px 18px var(--gold-glow);
+  border-color: var(--gold);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatarWrap {
+  width: 50px;
+  height: 50px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  background: var(--card-subtle);
+}
+
+.avatarInitials {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  color: var(--text);
+}
+
+.cardHeader {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.playerNameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cardPlayerName {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.flag {
+  font-size: 0.9rem;
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.overseasTag {
+  color: #0284c7;
+  font-weight: 700;
+}
+
+.cardMid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cappedToggle {
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  transition: all 0.2s;
+}
+
+.cappedOn {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--card-subtle);
+}
+
+.uncappedOn {
+  color: #818cf8;
+  border-color: rgba(129, 140, 248, 0.4);
+  background: rgba(129, 140, 248, 0.08);
+}
+
+.cardNote {
+  font-size: 0.7rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+
+.cardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.retainedTag {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.unretainedPrice {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.retainBtn {
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  color: var(--pill-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.retainBtn:hover {
+  background: var(--pill-hover);
+}
+
+.retainBtnActive {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #ef4444;
+}
+
+.retainBtnActive:hover {
+  background: rgba(239, 68, 68, 0.25);
+}

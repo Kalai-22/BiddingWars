@@ -1,0 +1,273 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.card {
+  position: relative;
+  z-index: 10;
+  width: min(560px, 94vw);
+  background: var(--card-surface, #ffffff);
+  border-radius: 24px;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  overflow: hidden;
+  color: var(--text);
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.8) translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.cardSold {
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 50px var(--gold-glow), 0 25px 60px rgba(0, 0, 0, 0.4);
+}
+
+.cardUnsold {
+  border: 2px solid rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 50px rgba(239, 68, 68, 0.2), 0 25px 60px rgba(0, 0, 0, 0.4);
+}
+
+.stamp {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
+  padding: 4px 16px;
+  border-radius: 8px;
+  transform: rotate(-8deg);
+  border: 3px solid;
+  animation: stampSlam 0.5s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+
+.cardSold .stamp {
+  color: #16a34a;
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.15);
+  text-shadow: 0 0 10px rgba(22, 163, 74, 0.3);
+}
+
+.cardUnsold .stamp {
+  color: #ef4444;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+}
+
+@keyframes stampSlam {
+  0% {
+    transform: scale(3) rotate(-25deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.9) rotate(-6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+
+.playerSection {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.photoContainer {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: var(--card-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top;
+}
+
+.playerName {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.4rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.playerRole {
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.soldDetails {
+  width: 100%;
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.teamBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--card-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 12px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.teamLogo {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+.teamText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.soldToLabel {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.teamName {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.priceTag {
+  background: var(--card-subtle);
+  border: 1px dashed var(--gold);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.finalPriceLabel {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.finalPrice {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.8rem;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.unsoldDetails {
+  margin: 28px 0;
+  padding: 16px;
+  background: rgba(239, 68, 68, 0.12);
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.unsoldText {
+  font-size: 1.05rem;
+  color: #ef4444;
+  font-weight: 800;
+  margin: 0;
+}
+
+.unsoldSub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 6px 0 0 0;
+}
+
+.nextBtn {
+  margin-top: 24px;
+  background: linear-gradient(135deg, #f5c542, #d4a017);
+  color: #1a0e00;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 36px;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 6px 20px rgba(245, 197, 66, 0.4);
+}
+
+.nextBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(245, 197, 66, 0.6);
+}
+
+.nextBtn:active {
+  transform: translateY(0);
+}
+
+.hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 10px;
+}

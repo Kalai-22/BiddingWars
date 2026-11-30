@@ -1,0 +1,176 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  overflow: hidden;
+  position: relative;
+  animation: cardFlip 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.15) 50%, transparent 65%);
+  animation: shine 1s 0.3s both;
+  pointer-events: none;
+}
+
+@keyframes cardFlip {
+  from {
+    transform: perspective(900px) rotateY(-75deg) scale(0.85);
+    opacity: 0;
+  }
+}
+
+@keyframes shine {
+  from { transform: translateX(-150%); }
+  to { transform: translateX(150%); }
+}
+
+.setLabel {
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.uncapped {
+  background: rgba(99, 102, 241, 0.15);
+  color: #6366f1;
+  border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 99px;
+  padding: 1px 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.photoWrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.photo {
+  height: clamp(170px, 32vh, 340px);
+  max-width: 100%;
+  object-fit: contain;
+  object-position: top;
+  filter: drop-shadow(0 14px 32px var(--gold-glow)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+  position: relative;
+  z-index: 1;
+  animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+@keyframes rise {
+  from { transform: translateY(40px) scale(0.92); opacity: 0; }
+}
+
+.avatar {
+  width: clamp(100px, 16vw, 200px);
+  height: clamp(100px, 16vw, 200px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2rem, 5vw, 4rem);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+.glow {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120%;
+  height: 60%;
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.flag {
+  font-size: 1.5rem;
+}
+
+.name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(1.8rem, 4vw, 3.4rem);
+  line-height: 0.95;
+  letter-spacing: 0.03em;
+  margin: 0;
+  color: var(--text);
+}
+
+.tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+.roleTag {
+  border-radius: 99px;
+  padding: 4px 14px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.tag {
+  background: var(--card-subtle, #f1f5f9);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0284c7;
+}
+
+.prevTag {
+  background: var(--card-subtle, #f8fafc);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.statIcon {
+  font-size: 0.85rem;
+}

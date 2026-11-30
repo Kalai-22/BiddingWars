@@ -1,0 +1,287 @@
+"use client";
+import React, { useState, useEffect, useCallback } from "react";
+import { useAuction } from "@/hooks/useAuction";
+import PlayerCard from "@/components/PlayerCard";
+import BidPanel from "@/components/BidPanel";
+import TeamSidebar from "@/components/TeamSidebar";
+import SoldTicker from "@/components/SoldTicker";
+import SquadModal from "@/components/SquadModal";
+import SoldOverlay from "@/components/SoldOverlay";
+import FinishScreen from "@/components/FinishScreen";
+import PlayerSearchBar from "@/components/PlayerSearchBar";
+import UndoSellButton from "@/components/UndoSellButton";
+import SettingsModal from "@/components/SettingsModal";
+import { SettingsIcon } from "@/components/Icons";
+import { AuctionPlayer } from "@/data/players";
+import { Team } from "@/data/teams";
+import styles from "./page.module.css";
+
+export default function AuctionDashboard() {
+  const {
+    state,
+    currentPlayer,
+    totalSold,
+    totalUnsold,
+    totalPending,
+    hasSaved,
+    isClientLoaded,
+    raiseBid,
+    sell,
+    markUnsold,
+    next,
+    finish,
+    reset,
+    jumpToPlayer,
+    undoSell,
+    addPlayer,
+    removePlayer,
+    loadPresetPool,
+    updateConfig,
+    startAcceleratedRound,
+    editSoldPlayer,
+    retainPlayer,
+  } = useAuction();
+
+  const [selectedTeamModal, setSelectedTeamModal] = useState<Team | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [lastSale, setLastSale] = useState<{
+    player: AuctionPlayer;
+    team: Team | null;
+    saleKey: string;
+  } | null>(null);
+
+  // When a player is sold, record the sale to show the 10s floating undo button
+  useEffect(() => {
+    if (state.phase === "sold-anim" && state.lastSoldPlayer && state.lastSoldTeam) {
+      setLastSale({
+        player: state.lastSoldPlayer,
+        team: state.lastSoldTeam,
+        saleKey: `${state.lastSoldPlayer.name}_${Date.now()}`,
+      });
+    }
+  }, [state.phase, state.lastSoldPlayer, state.lastSoldTeam]);
+
+  // Clear undo state on finish
+  useEffect(() => {
+    if (state.phase === "finished") {
+      setLastSale(null);
+    }
+  }, [state.phase]);
+
+  const handleUndo = useCallback(() => {
+    undoSell();
+    setLastSale(null);
+  }, [undoSell]);
+
+  const handleExpire = useCallback(() => {
+    setLastSale(null);
+  }, []);
+
+  const handleRaiseBid = (teamId: string, amount: number, isAbsolute?: boolean) => {
+    raiseBid(teamId, amount, isAbsolute);
+  };
+
+  const handleSell = (isRtm?: boolean) => {
+    sell(isRtm);
+  };
+
+  const handleUnsold = () => {
+    markUnsold();
+  };
+
+  // Prevent SSR/Client hydration mismatch
+  if (!isClientLoaded) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          background: "#060914",
+          color: "#f5c542",
+          fontFamily: "'Bebas Neue', sans-serif",
+          fontSize: "2rem",
+          letterSpacing: "0.08em",
+        }}
+      >
+        LOADING BIDDING WARS...
+      </div>
+    );
+  }
+
+  if (state.phase === "finished") {
+    return (
+      <FinishScreen
+        teams={state.teams}
+        players={state.allPlayers}
+        onReset={reset}
+      />
+    );
+  }
+
+  // Active Team modal should reflect the latest state for that team
+  const activeModalTeam = selectedTeamModal
+    ? state.teams.find((t) => t.id === selectedTeamModal.id) || selectedTeamModal
+    : null;
+
+  return (
+    <div className={styles.dashboard}>
+      {/* Top Header */}
+      <header className={styles.header}>
+        <div className={styles.headerLeft}>
+          <img src="/bidding-wars-logo.jpg" alt="BIDDING WARS" className={styles.headerLogo} />
+          <div>
+            <h1 className={styles.headerTitle}>BIDDING WARS</h1>
+            <span className={styles.headerSub}>Cricket&apos;s Craziest Auction Ride</span>
+          </div>
+        </div>
+
+        <div className={styles.headerCenter}>
+          <div className={styles.counterBox}>
+            <span className={styles.counterLabel}>LOT</span>
+            <span className={styles.counterVal}>
+              #{state.currentIdx + 1}
+              <span className={styles.counterTotal}> / {state.auctionPool.length}</span>
+            </span>
+          </div>
+          <div className={styles.setTag}>
+            {currentPlayer?.set || "SET 1"}
+          </div>
+        </div>
+
+        {/* Player search bar — only shown during active bidding */}
+        {(state.phase === "bidding" || state.phase === "sold-anim" || state.phase === "unsold-anim") && (
+          <PlayerSearchBar
+            auctionPool={state.auctionPool}
+            onSelect={jumpToPlayer}
+          />
+        )}
+
+        <div className={styles.headerRight}>
+          <button
+            className={styles.settingsTriggerBtn}
+            onClick={() => setIsSettingsOpen(true)}
+            title="Open Settings: Theme, Presets, Excel Player Pool & Add Player"
+          >
+            <SettingsIcon className={styles.settingsGearIcon} size={18} />
+            <span className={styles.settingsLabel}>Settings</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Body: Franchises Column on Left + Stage on Right */}
+      <div className={styles.mainLayout}>
+        <TeamSidebar
+          teams={state.teams}
+          maxSquad={state.config.maxSquad}
+          maxOverseas={state.config.maxOverseas}
+          leadingTeam={state.leadingTeam}
+          onSelectTeam={(team) => setSelectedTeamModal(team)}
+        />
+
+        {/* Main Auction Stage */}
+        <main className={styles.stage}>
+          {currentPlayer && (
+            <>
+              <div className={styles.leftPane}>
+                <PlayerCard key={currentPlayer.name} player={currentPlayer} animKey={state.currentIdx} />
+              </div>
+
+              <div className={styles.rightPane}>
+                <BidPanel
+                  currentBid={state.currentBid}
+                  leadingTeam={state.leadingTeam}
+                  teams={state.teams}
+                  basePrice={currentPlayer.basePrice}
+                  currentSet={currentPlayer.set}
+                  config={state.config}
+                  upcomingPlayers={(() => {
+                    const sameSet = state.auctionPool.filter(
+                      (p) =>
+                        p.set === currentPlayer.set &&
+                        p.status === "pending" &&
+                        p.name !== currentPlayer.name
+                    );
+                    if (sameSet.length >= 10) return sameSet.slice(0, 10);
+                    const others = state.auctionPool.filter(
+                      (p) =>
+                        p.set !== currentPlayer.set &&
+                        p.status === "pending" &&
+                        p.name !== currentPlayer.name
+                    );
+                    return [...sameSet, ...others].slice(0, 10);
+                  })()}
+                  onSelectPlayer={(p) => jumpToPlayer(p.name)}
+                  onRaiseBid={handleRaiseBid}
+                  onSell={handleSell}
+                  onUnsold={handleUnsold}
+                />
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+
+      {/* Single Highlighted Bottom Row with Right-to-Left Auto-Scrolling Sold Players News Ticker */}
+      <SoldTicker
+        soldHistory={state.soldHistory}
+        allPlayers={state.allPlayers}
+        teams={state.teams}
+        totalSold={totalSold}
+      />
+
+      {/* Overlays */}
+      {(state.phase === "sold-anim" || state.phase === "unsold-anim") && state.lastSoldPlayer && (
+        <SoldOverlay
+          type={state.phase === "sold-anim" ? "sold" : "unsold"}
+          player={state.lastSoldPlayer}
+          team={state.lastSoldTeam}
+          onNext={next}
+        />
+      )}
+
+      {/* Floating 10-second Undo Sale Button */}
+      {lastSale && (state.phase === "bidding" || state.phase === "sold-anim") && (
+        <UndoSellButton
+          soldPlayer={lastSale.player}
+          soldTeam={lastSale.team}
+          saleKey={lastSale.saleKey}
+          onUndo={handleUndo}
+          onExpire={handleExpire}
+        />
+      )}
+
+      {/* Team Squad Modal */}
+      {activeModalTeam && (
+        <SquadModal
+          team={activeModalTeam}
+          maxSquad={state.config.maxSquad}
+          maxOverseas={state.config.maxOverseas}
+          onClose={() => setSelectedTeamModal(null)}
+        />
+      )}
+
+      {/* Auction Settings, NLE Presets & Excel Player Pool Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        allPlayers={state.allPlayers}
+        auctionPool={state.auctionPool}
+        teams={state.teams}
+        config={state.config}
+        retentions={state.retentions}
+        isAuctionStarted={state.allPlayers.some((p) => p.status === "sold")}
+        onUpdateConfig={updateConfig}
+        onStartAcceleratedRound={startAcceleratedRound}
+        onEditSoldPlayer={editSoldPlayer}
+        onRetainPlayer={retainPlayer}
+        onReset={reset}
+        onFinish={finish}
+        onJumpToPlayer={jumpToPlayer}
+        onAddPlayer={addPlayer}
+        onRemovePlayer={removePlayer}
+        onLoadPreset={loadPresetPool}
+      />
+    </div>
+  );
+}
