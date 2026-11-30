@@ -142,6 +142,7 @@ export default function AuctionDashboard() {
         teams={state.teams}
         players={state.allPlayers}
         onReset={reset}
+        onStartAcceleratedRound={startAcceleratedRound}
       />
     );
   }

@@ -616,6 +616,8 @@ function reducer(state: AuctionState, action: Action): AuctionState {
         currentIdx: 0,
         currentBid: resetUnsold[0]?.basePrice ?? 20,
         leadingTeam: null,
+        lastSoldPlayer: null,
+        lastSoldTeam: null,
       };
     }
 

@@ -5,7 +5,7 @@
   padding: 24px 32px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   max-width: 1440px;
   margin: 0 auto;
   transition: background 0.3s ease, color 0.3s ease;
@@ -61,7 +61,7 @@
 .headerActions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -88,13 +88,57 @@
   box-shadow: 0 6px 18px var(--gold-glow);
 }
 
+.unsoldPdfBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #ef4444;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.unsoldPdfBtn:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.6);
+  transform: translateY(-1px);
+}
+
+.acceleratedRoundBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+  transition: all 0.2s ease;
+}
+
+.acceleratedRoundBtn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow: 0 6px 18px rgba(249, 115, 22, 0.55);
+}
+
 .resetBtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
   padding: 10px 16px;
   border-radius: 10px;
   font-weight: 700;
@@ -104,8 +148,85 @@
 }
 
 .resetBtn:hover {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: rgba(239, 68, 68, 0.6);
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+}
+
+/* Accelerated Round Notification Banner */
+.acceleratedBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.12), rgba(245, 158, 11, 0.08));
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  border-radius: 14px;
+  padding: 16px 20px;
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.08);
+  flex-wrap: wrap;
+}
+
+.acceleratedBannerLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.acceleratedBannerIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(249, 115, 22, 0.2);
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f97316;
+  flex-shrink: 0;
+}
+
+.acceleratedBannerTitle {
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.acceleratedBannerDesc {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.acceleratedBannerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.acceleratedBannerActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #ffffff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+  transition: all 0.2s ease;
+}
+
+.acceleratedBannerActionBtn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow: 0 6px 18px rgba(249, 115, 22, 0.55);
 }
 
 /* Summary & Stats Grid */
@@ -146,6 +267,54 @@
   font-size: 0.75rem;
   color: var(--muted);
   font-weight: 500;
+}
+
+.statBoxBtnRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.statBoxAccelerateBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(249, 115, 22, 0.15);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  color: #f97316;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.statBoxAccelerateBtn:hover {
+  background: rgba(249, 115, 22, 0.25);
+  border-color: rgba(249, 115, 22, 0.6);
+}
+
+.statBoxPdfBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.statBoxPdfBtn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.5);
 }
 
 /* Tabs */
@@ -369,20 +538,6 @@
   border: 1px solid var(--border);
 }
 
-.squadPlayerInitials {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 0.75rem;
-  flex-shrink: 0;
-  color: var(--text);
-}
-
 .squadPlayerName {
   font-weight: 700;
   color: var(--text);
@@ -597,7 +752,21 @@
   text-align: right;
 }
 
-/* Unsold Grid */
+/* Unsold Grid & Header Bar */
+.unsoldHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-card);
+}
+
 .unsoldGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -643,7 +812,7 @@
   font-size: 0.95rem;
 }
 
-/* Printable PDF View */
+/* Printable PDF Views */
 .printableReport {
   display: none;
 }
@@ -666,12 +835,14 @@
   }
 
   .header,
+  .acceleratedBanner,
   .statsRow,
   .tabs,
   .teamFilterBar,
   .assembleGrid,
   .singleRosterCard,
   .topBuysList,
+  .unsoldHeaderBar,
   .unsoldGrid {
     display: none !important;
   }
@@ -763,5 +934,30 @@
     background: #fafafa;
     font-weight: 700;
     color: #374151;
+  }
+
+  /* Unsold PDF Table in Print */
+  .printUnsoldTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+
+  .printUnsoldTable th,
+  .printUnsoldTable td {
+    padding: 6px 8px;
+    font-size: 10px;
+    border: 1px solid #d1d5db;
+    text-align: left;
+  }
+
+  .printUnsoldTable th {
+    background: #f3f4f6;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  .printUnsoldTable tr:nth-child(even) {
+    background: #f9fafb;
   }
 }
