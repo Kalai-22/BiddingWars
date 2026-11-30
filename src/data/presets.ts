@@ -17,40 +17,6 @@ export const BUILT_IN_PRESETS: PlayerPreset[] = [
     category: "official",
     playerNames: PLAYERS.map((p) => p.name),
   },
-  {
-    id: "marquee_elite",
-    name: "Marquee & Elite Superstars (Top 50)",
-    description: "World-class marquee stars and tier-1 batsmen, bowlers & all-rounders",
-    category: "official",
-    playerNames: PLAYERS.filter(
-      (p) =>
-        p.set.includes("MARQUEE") ||
-        (p.basePrice >= 150 && (p.role === "BAT" || p.role === "BOWL" || p.role === "AR" || p.role === "WK"))
-    )
-      .slice(0, 50)
-      .map((p) => p.name),
-  },
-  {
-    id: "indian_core",
-    name: "Indian Superstars & Emerging Stars",
-    description: "All Indian capped and rising uncapped domestic match-winners",
-    category: "official",
-    playerNames: PLAYERS.filter((p) => !p.overseas).map((p) => p.name),
-  },
-  {
-    id: "overseas_power",
-    name: "Overseas Match-Winners & Powerhitters",
-    description: "International superstars, explosive finishers, and pace spearheads",
-    category: "official",
-    playerNames: PLAYERS.filter((p) => p.overseas).map((p) => p.name),
-  },
-  {
-    id: "fast_track_blitz",
-    name: "Fast-Track Blitz Auction (25 Players)",
-    description: "Compact high-intensity auction pool for fast 15-minute mock auctions",
-    category: "official",
-    playerNames: PLAYERS.slice(0, 25).map((p) => p.name),
-  },
 ];
 
 const CUSTOM_PRESETS_KEY = "bidding_wars_custom_presets_v1";
