@@ -10,7 +10,7 @@ import {
   saveCustomPreset,
   deleteCustomPreset,
 } from "@/data/presets";
-import { AuctionConfig } from "@/hooks/useAuction";
+import { AuctionConfig, getTeamMaxRtm } from "@/hooks/useAuction";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
   SettingsIcon,
@@ -56,6 +56,7 @@ interface Props {
   onAddPlayer: (player: AuctionPlayer) => void;
   onRemovePlayer: (playerName: string) => void;
   onLoadPreset: (players: AuctionPlayer[]) => void;
+  onUpdatePlayer?: (originalName: string, updatedPlayer: AuctionPlayer) => void;
 }
 
 export default function SettingsModal({
@@ -77,6 +78,7 @@ export default function SettingsModal({
   onAddPlayer,
   onRemovePlayer,
   onLoadPreset,
+  onUpdatePlayer,
 }: Props) {
   // Tabs: 'pool' (Excel view), 'preAuction', 'presets', 'general'
   const [activeTab, setActiveTab] = useState<"pool" | "preAuction" | "presets" | "general">("pool");
@@ -87,10 +89,71 @@ export default function SettingsModal({
   const [preMinSquad, setPreMinSquad] = useState<number>(config?.minSquad ?? 18);
   const [preMaxOverseas, setPreMaxOverseas] = useState<number>(config?.maxOverseas ?? 8);
   const [preRetentionsEnabled, setPreRetentionsEnabled] = useState<boolean>(config?.retentionsEnabled ?? true);
-  const [preMaxRetentions, setPreMaxRetentions] = useState<number>(config?.maxRetentions ?? 3);
-  const [preRtmEnabled, setPreRtmEnabled] = useState<boolean>(config?.rtmEnabled ?? true);
-  const [preMaxRtm, setPreMaxRtm] = useState<number>(config?.maxRtm ?? 2);
+  const [preMaxRetentions, setPreMaxRetentions] = useState<number>(config?.maxRetentions ?? 5);
+  const [preRtmOption, setPreRtmOption] = useState<string>(
+    config?.rtmEnabled ? String(config?.maxRtm ?? 2) : "none"
+  );
   const [configFeedback, setConfigFeedback] = useState<string | null>(null);
+
+  // Player Pool Edit Modal State
+  const [editingPoolPlayer, setEditingPoolPlayer] = useState<AuctionPlayer | null>(null);
+  const [editPlayerOriginalName, setEditPlayerOriginalName] = useState<string>("");
+  const [editPlayerName, setEditPlayerName] = useState<string>("");
+  const [editPlayerRole, setEditPlayerRole] = useState<"BAT" | "BOWL" | "AR" | "WK">("BAT");
+  const [editPlayerCountry, setEditPlayerCountry] = useState<string>("India");
+  const [editPlayerOverseas, setEditPlayerOverseas] = useState<boolean>(false);
+  const [editPlayerCapped, setEditPlayerCapped] = useState<boolean>(true);
+  const [editPlayerBasePriceLakhs, setEditPlayerBasePriceLakhs] = useState<number>(200);
+  const [editPlayerSet, setEditPlayerSet] = useState<string>("");
+  const [editPlayerBatting, setEditPlayerBatting] = useState<string>("");
+  const [editPlayerBowling, setEditPlayerBowling] = useState<string>("");
+
+  const handleOpenEditPlayer = (p: AuctionPlayer) => {
+    setEditingPoolPlayer(p);
+    setEditPlayerOriginalName(p.name);
+    setEditPlayerName(p.name);
+    setEditPlayerRole(p.role);
+    setEditPlayerCountry(p.country);
+    setEditPlayerOverseas(!!p.overseas);
+    setEditPlayerCapped(!!p.capped);
+    setEditPlayerBasePriceLakhs(p.basePrice);
+    setEditPlayerSet(p.set || "");
+    setEditPlayerBatting(p.batting || "");
+    setEditPlayerBowling(p.bowling || "");
+  };
+
+  const handleSaveEditedPlayer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editPlayerName.trim()) return;
+
+    const isOverseas = editPlayerOverseas || editPlayerCountry.trim().toLowerCase() !== "india";
+
+    const updated: AuctionPlayer = {
+      name: editPlayerName.trim(),
+      originalTeam: editingPoolPlayer?.originalTeam || "-",
+      role: editPlayerRole,
+      country: editPlayerCountry.trim(),
+      flag: isOverseas ? "🌐" : "🇮🇳",
+      overseas: isOverseas,
+      capped: editPlayerCapped,
+      basePrice: Number(editPlayerBasePriceLakhs) || 20,
+      set: editPlayerSet.trim() || editingPoolPlayer?.set || "SET 1: MARQUEE PLAYERS",
+      batting: editPlayerBatting.trim() || undefined,
+      bowling: editPlayerBowling.trim() || undefined,
+      status: editingPoolPlayer?.status || "pending",
+      soldTo: editingPoolPlayer?.soldTo,
+      soldFor: editingPoolPlayer?.soldFor,
+      isRtm: editingPoolPlayer?.isRtm,
+      imageFile: editingPoolPlayer?.imageFile,
+      prevTeam: editingPoolPlayer?.prevTeam,
+      notes: editingPoolPlayer?.notes,
+    };
+
+    if (onUpdatePlayer) {
+      onUpdatePlayer(editPlayerOriginalName, updated);
+    }
+    setEditingPoolPlayer(null);
+  };
 
   // Sync when config changes
   useEffect(() => {
@@ -101,23 +164,25 @@ export default function SettingsModal({
       setPreMaxOverseas(config.maxOverseas);
       setPreRetentionsEnabled(config.retentionsEnabled);
       setPreMaxRetentions(config.maxRetentions);
-      setPreRtmEnabled(config.rtmEnabled);
-      setPreMaxRtm(config.maxRtm);
+      setPreRtmOption(config.rtmEnabled ? String(config.maxRtm ?? 2) : "none");
     }
   }, [config]);
 
   const handleSavePreAuctionConfig = (e: React.FormEvent) => {
     e.preventDefault();
     if (onUpdateConfig) {
+      const isRtmOn = preRtmOption !== "none";
+      const rtmBaseNum = isRtmOn ? Number(preRtmOption) || 0 : 0;
+
       onUpdateConfig({
         initialPurseCr: Number(prePurseCr) || 125,
         maxSquad: Number(preMaxSquad) || 25,
         minSquad: Number(preMinSquad) || 18,
         maxOverseas: Number(preMaxOverseas) || 8,
         retentionsEnabled: preRetentionsEnabled,
-        maxRetentions: Number(preMaxRetentions) || 3,
-        rtmEnabled: preRtmEnabled,
-        maxRtm: Number(preMaxRtm) || 2,
+        maxRetentions: Number(preMaxRetentions) || 5,
+        rtmEnabled: isRtmOn,
+        maxRtm: rtmBaseNum,
       });
       setConfigFeedback("Pre-Auction Settings updated and applied successfully!");
       setTimeout(() => setConfigFeedback(null), 3500);
@@ -789,18 +854,19 @@ export default function SettingsModal({
                           </td>
                           <td style={{ textAlign: "center" }}>
                             <div className={styles.actionBtnGroup}>
-                              {player.status === "pending" && (
-                                <button
-                                  className={styles.jumpBtn}
-                                  onClick={() => {
-                                    onJumpToPlayer(player.name);
-                                    onClose();
-                                  }}
-                                  title="Jump to this player in live auction"
-                                >
-                                  Jump
-                                </button>
-                              )}
+                              <button
+                                className={`${styles.editPlayerBtn} ${isAuctionStarted ? styles.btnDisabled : ""}`}
+                                disabled={isAuctionStarted}
+                                onClick={() => handleOpenEditPlayer(player)}
+                                title={
+                                  isAuctionStarted
+                                    ? "Cannot edit player pool mid-auction (View-Only mode)"
+                                    : `Edit details for ${player.name}`
+                                }
+                              >
+                                <EditIcon size={12} style={{ marginRight: 4, verticalAlign: "middle" }} />
+                                <span>Update</span>
+                              </button>
                               <button
                                 className={`${styles.removeBtn} ${isAuctionStarted ? styles.btnDisabled : ""}`}
                                 disabled={isAuctionStarted}
@@ -962,36 +1028,98 @@ export default function SettingsModal({
 
                     <div className={styles.formRow}>
                       <label className={styles.formLabel}>
-                        Right to Match (RTM) Available?
+                        Right to Match (RTM) Options
                         <select
                           className={styles.formSelect}
-                          value={preRtmEnabled ? "yes" : "no"}
-                          onChange={(e) => setPreRtmEnabled(e.target.value === "yes")}
+                          value={preRtmOption}
+                          onChange={(e) => setPreRtmOption(e.target.value)}
                           disabled={isAuctionStarted}
                         >
-                          <option value="yes">Yes — RTM Cards Active</option>
-                          <option value="no">No — RTM Disabled</option>
+                          <option value="none">No RTM (RTM Disabled for All Teams)</option>
+                          <option value="0">0 RTM (Only Unused Retentions Become RTM)</option>
+                          <option value="1">1 Card (+ Unused Retentions)</option>
+                          <option value="2">2 Cards (+ Unused Retentions)</option>
+                          <option value="3">3 Cards (+ Unused Retentions)</option>
+                          <option value="4">4 Cards (+ Unused Retentions)</option>
+                          <option value="5">5 Cards (+ Unused Retentions)</option>
+                          <option value="6">6 Cards (+ Unused Retentions)</option>
                         </select>
                       </label>
+                    </div>
 
-                      {preRtmEnabled && (
-                        <label className={styles.formLabel}>
-                          Max RTM Cards Per Franchise
-                          <select
-                            className={styles.formSelect}
-                            value={preMaxRtm}
-                            onChange={(e) => setPreMaxRtm(Number(e.target.value))}
-                            disabled={isAuctionStarted}
-                          >
-                            <option value={1}>1 Card</option>
-                            <option value={2}>2 Cards</option>
-                            <option value={3}>3 Cards</option>
-                            <option value={4}>4 Cards</option>
-                            <option value={5}>5 Cards</option>
-                            <option value={6}>6 Cards</option>
-                          </select>
-                        </label>
-                      )}
+                    {/* Franchise Retention & RTM Overview Preview Table */}
+                    <div style={{ marginTop: 14 }}>
+                      <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>
+                        Franchise Retentions &amp; Resulting RTM Cards Preview
+                      </div>
+                      <div className={styles.rtmTableWrap}>
+                        <table className={styles.rtmTable}>
+                          <thead>
+                            <tr>
+                              <th>Franchise</th>
+                              <th>Retained / Max</th>
+                              <th>Unused Retentions</th>
+                              <th>RTM Cards Allowed</th>
+                              <th>RTM Cards Left</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {teams.map((t) => {
+                              const retainedCount = (t.squad || []).filter((s) => s.isRetained).length;
+                              const unusedRet = preRetentionsEnabled ? Math.max(0, preMaxRetentions - retainedCount) : 0;
+                              const isRtmOn = preRtmOption !== "none";
+                              const baseNum = isRtmOn ? Number(preRtmOption) || 0 : 0;
+                              const teamAllowedRtm = isRtmOn ? baseNum + unusedRet : 0;
+                              const rtmLeft = Math.max(0, teamAllowedRtm - (t.rtmUsed || 0));
+
+                              return (
+                                <tr key={t.id}>
+                                  <td>
+                                    <div className={styles.rtmFranchiseCell}>
+                                      <img
+                                        src={`/logos/${TEAM_LOGO_MAP[t.id]}`}
+                                        alt={t.id}
+                                        className={styles.rtmFranchiseLogo}
+                                        onError={(e) => {
+                                          (e.target as HTMLImageElement).style.display = "none";
+                                        }}
+                                      />
+                                      <span style={{ color: t.color }}>{t.id}</span>
+                                      <span style={{ color: "var(--muted)", fontSize: "0.72rem" }}>({t.name})</span>
+                                    </div>
+                                  </td>
+                                  <td>
+                                    <b>{retainedCount}</b> / {preRetentionsEnabled ? preMaxRetentions : 0}
+                                  </td>
+                                  <td>
+                                    <span style={{ color: unusedRet > 0 ? "#60a5fa" : "var(--muted)", fontWeight: 700 }}>
+                                      {unusedRet}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {isRtmOn ? (
+                                      <span className={styles.rtmBadgeAllowed}>
+                                        {teamAllowedRtm} Cards
+                                      </span>
+                                    ) : (
+                                      <span className={styles.rtmBadgeDisabled}>Disabled</span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    {isRtmOn ? (
+                                      <b style={{ color: rtmLeft > 0 ? "#10b981" : "#ef4444" }}>
+                                        {rtmLeft} Left
+                                      </b>
+                                    ) : (
+                                      <span style={{ color: "var(--muted)" }}>—</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1515,8 +1643,8 @@ export default function SettingsModal({
                                         const maxRet = config?.maxRetentions ?? 3;
                                         const retLeft = Math.max(0, maxRet - retCount);
                                         const rtmUsed = t.rtmUsed || 0;
-                                        const maxRtm = config?.maxRtm ?? 2;
-                                        const rtmLeft = Math.max(0, maxRtm - rtmUsed);
+                                        const teamMaxRtm = config ? getTeamMaxRtm(t, config) : 2;
+                                        const rtmLeft = Math.max(0, teamMaxRtm - rtmUsed);
 
                                         return (
                                           <option key={t.id} value={t.id}>
@@ -1838,6 +1966,188 @@ export default function SettingsModal({
                   <button type="submit" className={styles.submitBtn}>
                     <PlusIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
                     Add Player to Auction
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Player from Pool List Modal */}
+        {editingPoolPlayer && (
+          <div
+            className={styles.editPlayerModalOverlay}
+            onClick={() => setEditingPoolPlayer(null)}
+          >
+            <div
+              className={styles.editPlayerModalCard}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.editPlayerHeader}>
+                <div>
+                  <h3 className={styles.editPlayerTitle}>Edit Player · {editPlayerOriginalName}</h3>
+                  <p className={styles.editPlayerSub}>
+                    Update base price, country, capped status, role, style, and set in the unified pool.
+                  </p>
+                </div>
+                <button
+                  className={styles.closeBtn}
+                  onClick={() => setEditingPoolPlayer(null)}
+                  title="Close"
+                >
+                  <CrossIcon size={14} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveEditedPlayer} className={styles.editPlayerForm}>
+                <div className={styles.editPlayerGrid}>
+                  <label className={styles.editPlayerLabel}>
+                    Player Full Name *
+                    <input
+                      type="text"
+                      className={styles.editPlayerInput}
+                      value={editPlayerName}
+                      onChange={(e) => setEditPlayerName(e.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Primary Playing Role *
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={editPlayerRole}
+                      onChange={(e) => setEditPlayerRole(e.target.value as "BAT" | "BOWL" | "AR" | "WK")}
+                    >
+                      <option value="BAT">BATSMAN (BAT)</option>
+                      <option value="BOWL">BOWLER (BOWL)</option>
+                      <option value="AR">ALL-ROUNDER (AR)</option>
+                      <option value="WK">WICKET-KEEPER (WK)</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Country / Nationality *
+                    <input
+                      type="text"
+                      className={styles.editPlayerInput}
+                      value={editPlayerCountry}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditPlayerCountry(val);
+                        if (val.trim().toLowerCase() === "india") {
+                          setEditPlayerOverseas(false);
+                        } else {
+                          setEditPlayerOverseas(true);
+                        }
+                      }}
+                      required
+                    />
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Capped / Uncapped Status *
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={editPlayerCapped ? "capped" : "uncapped"}
+                      onChange={(e) => setEditPlayerCapped(e.target.value === "capped")}
+                    >
+                      <option value="capped">Capped International / Domestic</option>
+                      <option value="uncapped">Uncapped Player</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Auction Set Name
+                    <input
+                      type="text"
+                      placeholder="e.g. SET 1: MARQUEE PLAYERS"
+                      className={styles.editPlayerInput}
+                      value={editPlayerSet}
+                      onChange={(e) => setEditPlayerSet(e.target.value)}
+                    />
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Overseas Status
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={editPlayerOverseas ? "yes" : "no"}
+                      onChange={(e) => setEditPlayerOverseas(e.target.value === "yes")}
+                    >
+                      <option value="no">Indian Player</option>
+                      <option value="yes">Overseas Player</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Batting Style
+                    <input
+                      type="text"
+                      placeholder="e.g. Right-handed, Left-handed"
+                      className={styles.editPlayerInput}
+                      value={editPlayerBatting}
+                      onChange={(e) => setEditPlayerBatting(e.target.value)}
+                    />
+                  </label>
+
+                  <label className={styles.editPlayerLabel}>
+                    Bowling Style
+                    <input
+                      type="text"
+                      placeholder="e.g. Right-arm fast, Left-arm leg spin"
+                      className={styles.editPlayerInput}
+                      value={editPlayerBowling}
+                      onChange={(e) => setEditPlayerBowling(e.target.value)}
+                    />
+                  </label>
+                </div>
+
+                {/* Base Price Selection with Quick Chips */}
+                <div>
+                  <label className={styles.editPlayerLabel}>
+                    Base Price: <b style={{ color: "var(--gold)" }}>{formatCr(editPlayerBasePriceLakhs)}</b> ({editPlayerBasePriceLakhs} Lakhs)
+                  </label>
+                  <div className={styles.basePriceChipRow}>
+                    {[20, 30, 40, 50, 75, 100, 150, 200].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        className={`${styles.priceChipBtn} ${
+                          editPlayerBasePriceLakhs === amt ? styles.priceChipActive : ""
+                        }`}
+                        onClick={() => setEditPlayerBasePriceLakhs(amt)}
+                      >
+                        {formatCr(amt)}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 8 }}>
+                    <input
+                      type="number"
+                      step="5"
+                      min="10"
+                      max="2000"
+                      placeholder="Or enter custom Lakhs (e.g. 200 = ₹2 Cr)"
+                      className={styles.editPlayerInput}
+                      style={{ width: "100%" }}
+                      value={editPlayerBasePriceLakhs}
+                      onChange={(e) => setEditPlayerBasePriceLakhs(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.editPlayerActions}>
+                  <button
+                    type="button"
+                    className={styles.editPlayerCancelBtn}
+                    onClick={() => setEditingPoolPlayer(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className={styles.editPlayerSaveBtn}>
+                    <SaveIcon size={15} />
+                    <span>Save Changes</span>
                   </button>
                 </div>
               </form>

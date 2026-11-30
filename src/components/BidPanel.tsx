@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Team, TEAM_LOGO_MAP } from "@/data/teams";
 import { formatCr, AuctionPlayer } from "@/data/players";
 import { GavelIcon, CrossIcon } from "@/components/Icons";
-import { AuctionConfig } from "@/hooks/useAuction";
+import { AuctionConfig, getTeamMaxRtm } from "@/hooks/useAuction";
 import UpcomingPlayers from "./UpcomingPlayers";
 import styles from "./BidPanel.module.css";
 
@@ -61,10 +61,10 @@ export default function BidPanel({
 
   // RTM logic: Check if enabled and if the selected team has exhausted RTM cards
   const rtmEnabled = config?.rtmEnabled ?? true;
-  const maxRtm = config?.maxRtm ?? 2;
+  const teamMaxRtm = selTeamObj && config ? getTeamMaxRtm(selTeamObj, config) : 0;
   const rtmUsed = selTeamObj?.rtmUsed ?? 0;
-  const hasExhaustedRtm = rtmUsed >= maxRtm;
-  const isRtmDisabled = !rtmEnabled || !selectedTeam || hasExhaustedRtm;
+  const hasExhaustedRtm = rtmUsed >= teamMaxRtm;
+  const isRtmDisabled = !rtmEnabled || !selectedTeam || teamMaxRtm === 0 || hasExhaustedRtm;
 
   // Target bid in Lakhs based on exact input
   const parsedCr = parseFloat(exactBidStr);
@@ -137,9 +137,11 @@ export default function BidPanel({
                 ? "RTM is disabled in Pre-Auction Settings"
                 : !selectedTeam
                 ? "Select a franchise below to enable RTM"
+                : teamMaxRtm === 0
+                ? `${selectedTeam} has 0 RTM cards available (full retentions used)`
                 : hasExhaustedRtm
-                ? `${selectedTeam} has used all ${maxRtm} RTM cards`
-                : `Right to Match (${selectedTeam}: ${maxRtm - rtmUsed} of ${maxRtm} RTM cards left)`
+                ? `${selectedTeam} has used all ${teamMaxRtm} RTM cards`
+                : `Right to Match (${selectedTeam}: ${teamMaxRtm - rtmUsed} of ${teamMaxRtm} RTM cards left)`
             }
           >
             <input
@@ -153,7 +155,7 @@ export default function BidPanel({
               RTM
               {selectedTeam && rtmEnabled && (
                 <span className={styles.rtmCountBadge}>
-                  {Math.max(0, maxRtm - rtmUsed)} left
+                  {Math.max(0, teamMaxRtm - rtmUsed)} left
                 </span>
               )}
             </span>

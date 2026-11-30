@@ -88,6 +88,11 @@ type Action =
       playerName: string;
       teamId: string;
       amountLakhs: number;
+    }
+  | {
+      type: "UPDATE_PLAYER";
+      originalName: string;
+      player: AuctionPlayer;
     };
 
 export const DEFAULT_CONFIG: AuctionConfig = {
@@ -100,6 +105,25 @@ export const DEFAULT_CONFIG: AuctionConfig = {
   rtmEnabled: true,
   maxRtm: 2,
 };
+
+/**
+ * Calculates a team's total allowed RTM cards.
+ * If RTM is disabled -> 0
+ * If RTM is enabled:
+ * - baseRtm is added (e.g. 0 for "0 RTM", or N for "N RTM")
+ * - Plus unused retentions from that team (maxRetentions - retainedCount)
+ */
+export function getTeamMaxRtm(team: Team, config: AuctionConfig): number {
+  if (!config || !config.rtmEnabled) return 0;
+  const baseRtm = Math.max(0, config.maxRtm || 0);
+  let unusedRetentions = 0;
+  if (config.retentionsEnabled) {
+    const retainedCount = (team.squad || []).filter((s) => s.isRetained).length;
+    const maxRet = config.maxRetentions || 0;
+    unusedRetentions = Math.max(0, maxRet - retainedCount);
+  }
+  return baseRtm + unusedRetentions;
+}
 
 // Default initial retentions: empty by default so all 269 players enter live auction
 export const DEFAULT_RETENTIONS: TeamRetentionSelection = {};
@@ -810,6 +834,67 @@ function reducer(state: AuctionState, action: Action): AuctionState {
       };
     }
 
+    case "UPDATE_PLAYER": {
+      const { originalName, player: updated } = action;
+
+      // Update in allPlayers
+      const updatedAll = state.allPlayers.map((p) =>
+        p.name === originalName ? { ...p, ...updated } : p
+      );
+
+      // Update in auctionPool
+      const updatedPool = state.auctionPool.map((p) =>
+        p.name === originalName ? { ...p, ...updated } : p
+      );
+
+      // If active lot is this player and no bid yet, update base price
+      let currentBid = state.currentBid;
+      if (
+        state.auctionPool[state.currentIdx]?.name === originalName &&
+        state.leadingTeam === null
+      ) {
+        currentBid = updated.basePrice;
+      }
+
+      // If player is in any team squad, update details
+      const updatedTeams = state.teams.map((t) => {
+        const hasPlayer = t.squad.some((s) => s.playerName === originalName);
+        if (!hasPlayer) return t;
+        const newSquad = t.squad.map((s) =>
+          s.playerName === originalName
+            ? { ...s, playerName: updated.name, role: updated.role, overseas: !!updated.overseas }
+            : s
+        );
+        const overseasCount = newSquad.filter((s) => s.overseas).length;
+        return {
+          ...t,
+          squad: newSquad,
+          overseas: overseasCount,
+        };
+      });
+
+      // Update in soldHistory if present
+      const updatedHistory = (state.soldHistory || []).map((h) =>
+        h.playerName === originalName ? { ...h, playerName: updated.name } : h
+      );
+
+      // Update in retentions map if present
+      const updatedRetMap: TeamRetentionSelection = {};
+      for (const [tId, names] of Object.entries(state.retentions || {})) {
+        updatedRetMap[tId] = names.map((n) => (n === originalName ? updated.name : n));
+      }
+
+      return {
+        ...state,
+        allPlayers: updatedAll,
+        auctionPool: updatedPool,
+        teams: updatedTeams,
+        soldHistory: updatedHistory,
+        retentions: updatedRetMap,
+        currentBid,
+      };
+    }
+
     case "FINISH":
       return { ...state, phase: "finished" };
 
@@ -917,6 +1002,11 @@ export function useAuction() {
       dispatch({ type: "RETAIN_PLAYER", playerName, teamId, amountLakhs }),
     []
   );
+  const updatePlayer = useCallback(
+    (originalName: string, player: AuctionPlayer) =>
+      dispatch({ type: "UPDATE_PLAYER", originalName, player }),
+    []
+  );
 
   const currentPlayer = state.auctionPool[state.currentIdx];
   const totalSold = state.auctionPool.filter((p) => p.status === "sold").length;
@@ -955,5 +1045,6 @@ export function useAuction() {
     startAcceleratedRound,
     editSoldPlayer,
     retainPlayer,
+    updatePlayer,
   };
 }

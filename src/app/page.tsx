@@ -40,6 +40,7 @@ export default function AuctionDashboard() {
     startAcceleratedRound,
     editSoldPlayer,
     retainPlayer,
+    updatePlayer,
   } = useAuction();
 
   const [selectedTeamModal, setSelectedTeamModal] = useState<Team | null>(null);
@@ -288,6 +289,7 @@ export default function AuctionDashboard() {
         onStartAcceleratedRound={startAcceleratedRound}
         onEditSoldPlayer={editSoldPlayer}
         onRetainPlayer={retainPlayer}
+        onUpdatePlayer={updatePlayer}
         onReset={reset}
         onFinish={finish}
         onJumpToPlayer={jumpToPlayer}
