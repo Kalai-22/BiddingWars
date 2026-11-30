@@ -1,4 +1,4 @@
-import { PLAYERS, AuctionPlayer, BID_STEPS } from "@/data/players";
+import { PLAYERS, AuctionPlayer, BID_STEPS, sortPlayersBySetOrder } from "@/data/players";
 import { Team, buildTeams, SoldEntry } from "@/data/teams";
 import { useCallback, useReducer, useEffect, useState } from "react";
 
@@ -488,12 +488,18 @@ function reducer(state: AuctionState, action: Action): AuctionState {
         ...action.player,
         status: "pending",
       };
-      const updatedAll = [...state.allPlayers, newPlayer];
-      const updatedPool = [...state.auctionPool, newPlayer];
+      const updatedAll = sortPlayersBySetOrder([...state.allPlayers, newPlayer]);
+      const updatedPool = sortPlayersBySetOrder([...state.auctionPool, newPlayer]);
+
+      // Preserve currently active lot index
+      const activeName = state.auctionPool[state.currentIdx]?.name;
+      const newIdx = activeName ? updatedPool.findIndex((p) => p.name === activeName) : state.currentIdx;
+
       return {
         ...state,
         allPlayers: updatedAll,
         auctionPool: updatedPool,
+        currentIdx: newIdx >= 0 ? newIdx : state.currentIdx,
       };
     }
 
@@ -837,15 +843,25 @@ function reducer(state: AuctionState, action: Action): AuctionState {
     case "UPDATE_PLAYER": {
       const { originalName, player: updated } = action;
 
-      // Update in allPlayers
-      const updatedAll = state.allPlayers.map((p) =>
+      // Update in allPlayers and re-sort by grouped set order
+      const updatedAllRaw = state.allPlayers.map((p) =>
+        p.name === originalName ? { ...p, ...updated } : p
+      );
+      const updatedPoolRaw = state.auctionPool.map((p) =>
         p.name === originalName ? { ...p, ...updated } : p
       );
 
-      // Update in auctionPool
-      const updatedPool = state.auctionPool.map((p) =>
-        p.name === originalName ? { ...p, ...updated } : p
-      );
+      const updatedAll = sortPlayersBySetOrder(updatedAllRaw);
+      const updatedPool = sortPlayersBySetOrder(updatedPoolRaw);
+
+      // Preserve currently active lot index
+      const activeName =
+        originalName === state.auctionPool[state.currentIdx]?.name
+          ? updated.name
+          : state.auctionPool[state.currentIdx]?.name;
+      const newIdx = activeName
+        ? updatedPool.findIndex((p) => p.name === activeName)
+        : state.currentIdx;
 
       // If active lot is this player and no bid yet, update base price
       let currentBid = state.currentBid;
@@ -891,6 +907,7 @@ function reducer(state: AuctionState, action: Action): AuctionState {
         teams: updatedTeams,
         soldHistory: updatedHistory,
         retentions: updatedRetMap,
+        currentIdx: newIdx >= 0 ? newIdx : state.currentIdx,
         currentBid,
       };
     }

@@ -1,7 +1,17 @@
 "use client";
 import React, { useState, useMemo, useEffect } from "react";
 import * as XLSX from "xlsx";
-import { AuctionPlayer, formatCr, ROLE_COLORS, ROLE_SHORT, PLAYERS } from "@/data/players";
+import {
+  AuctionPlayer,
+  formatCr,
+  ROLE_COLORS,
+  ROLE_SHORT,
+  PLAYERS,
+  STANDARD_COUNTRIES,
+  STANDARD_BATTING_STYLES,
+  STANDARD_BOWLING_STYLES,
+  BASE_PRICE_OPTIONS,
+} from "@/data/players";
 import { Team, TEAM_LOGO_MAP } from "@/data/teams";
 import {
   BUILT_IN_PRESETS,
@@ -95,31 +105,61 @@ export default function SettingsModal({
   );
   const [configFeedback, setConfigFeedback] = useState<string | null>(null);
 
+  // Available unique auction sets across all players
+  const availableSets = useMemo(() => {
+    const s = new Set<string>();
+    [
+      "SET 1: MARQUEE PLAYERS",
+      "SET 2: CAPPED BATTERS (SET 1)",
+      "SET 3: CAPPED ALL-ROUNDERS (SET 1)",
+      "SET 4: CAPPED BOWLERS (SET 1)",
+      "SET 5: CAPPED BATTERS (SET 2)",
+      "SET 6: CAPPED ALL-ROUNDERS (SET 2)",
+      "SET 7: CAPPED BOWLERS (SET 2)",
+      "SET 8: UNCAPPED BATTERS & WK",
+      "SET 9: UNCAPPED ALL-ROUNDERS",
+      "SET 10: UNCAPPED BOWLERS",
+      "SET: ACCELERATED ROUND",
+    ].forEach((setName) => s.add(setName));
+
+    allPlayers.forEach((p) => {
+      if (p.set && p.set.trim()) s.add(p.set.trim());
+    });
+
+    return Array.from(s);
+  }, [allPlayers]);
+
   // Player Pool Edit Modal State
   const [editingPoolPlayer, setEditingPoolPlayer] = useState<AuctionPlayer | null>(null);
   const [editPlayerOriginalName, setEditPlayerOriginalName] = useState<string>("");
   const [editPlayerName, setEditPlayerName] = useState<string>("");
   const [editPlayerRole, setEditPlayerRole] = useState<"BAT" | "BOWL" | "AR" | "WK">("BAT");
   const [editPlayerCountry, setEditPlayerCountry] = useState<string>("India");
+  const [isCustomCountry, setIsCustomCountry] = useState<boolean>(false);
   const [editPlayerOverseas, setEditPlayerOverseas] = useState<boolean>(false);
   const [editPlayerCapped, setEditPlayerCapped] = useState<boolean>(true);
   const [editPlayerBasePriceLakhs, setEditPlayerBasePriceLakhs] = useState<number>(200);
   const [editPlayerSet, setEditPlayerSet] = useState<string>("");
+  const [isCustomSet, setIsCustomSet] = useState<boolean>(false);
   const [editPlayerBatting, setEditPlayerBatting] = useState<string>("");
   const [editPlayerBowling, setEditPlayerBowling] = useState<string>("");
+  const [isCustomBowling, setIsCustomBowling] = useState<boolean>(false);
 
   const handleOpenEditPlayer = (p: AuctionPlayer) => {
     setEditingPoolPlayer(p);
     setEditPlayerOriginalName(p.name);
     setEditPlayerName(p.name);
     setEditPlayerRole(p.role);
-    setEditPlayerCountry(p.country);
+    setEditPlayerCountry(p.country || "India");
+    setIsCustomCountry(!STANDARD_COUNTRIES.includes(p.country || "India"));
     setEditPlayerOverseas(!!p.overseas);
     setEditPlayerCapped(!!p.capped);
-    setEditPlayerBasePriceLakhs(p.basePrice);
-    setEditPlayerSet(p.set || "");
-    setEditPlayerBatting(p.batting || "");
-    setEditPlayerBowling(p.bowling || "");
+    setEditPlayerBasePriceLakhs(p.basePrice || 20);
+    setEditPlayerSet(p.set || "SET 1: MARQUEE PLAYERS");
+    setIsCustomSet(false);
+    setEditPlayerBatting(p.batting || "Right-handed");
+    setEditPlayerBowling(p.bowling || "— None / Does Not Bowl —");
+    setIsCustomBowling(Boolean(p.bowling && !STANDARD_BOWLING_STYLES.includes(p.bowling)));
   };
 
   const handleSaveEditedPlayer = (e: React.FormEvent) => {
@@ -2028,21 +2068,46 @@ export default function SettingsModal({
 
                   <label className={styles.editPlayerLabel}>
                     Country / Nationality *
-                    <input
-                      type="text"
-                      className={styles.editPlayerInput}
-                      value={editPlayerCountry}
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={isCustomCountry ? "__custom__" : editPlayerCountry}
                       onChange={(e) => {
                         const val = e.target.value;
-                        setEditPlayerCountry(val);
-                        if (val.trim().toLowerCase() === "india") {
-                          setEditPlayerOverseas(false);
+                        if (val === "__custom__") {
+                          setIsCustomCountry(true);
                         } else {
-                          setEditPlayerOverseas(true);
+                          setIsCustomCountry(false);
+                          setEditPlayerCountry(val);
+                          setEditPlayerOverseas(val.trim().toLowerCase() !== "india");
                         }
                       }}
-                      required
-                    />
+                    >
+                      {STANDARD_COUNTRIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c === "India" ? "🇮🇳 India" : `🌐 ${c}`}
+                        </option>
+                      ))}
+                      {!STANDARD_COUNTRIES.includes(editPlayerCountry) && editPlayerCountry && (
+                        <option value={editPlayerCountry}>🌐 {editPlayerCountry}</option>
+                      )}
+                      <option value="__custom__">+ Custom Country...</option>
+                    </select>
+                    {isCustomCountry && (
+                      <input
+                        type="text"
+                        placeholder="Type country name..."
+                        className={styles.editPlayerInput}
+                        style={{ marginTop: 4 }}
+                        value={editPlayerCountry}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setEditPlayerCountry(val);
+                          setEditPlayerOverseas(val.trim().toLowerCase() !== "india");
+                        }}
+                        autoFocus
+                        required
+                      />
+                    )}
                   </label>
 
                   <label className={styles.editPlayerLabel}>
@@ -2058,14 +2123,42 @@ export default function SettingsModal({
                   </label>
 
                   <label className={styles.editPlayerLabel}>
-                    Auction Set Name
-                    <input
-                      type="text"
-                      placeholder="e.g. SET 1: MARQUEE PLAYERS"
-                      className={styles.editPlayerInput}
-                      value={editPlayerSet}
-                      onChange={(e) => setEditPlayerSet(e.target.value)}
-                    />
+                    Auction Set Name *
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={isCustomSet ? "__custom__" : editPlayerSet}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "__custom__") {
+                          setIsCustomSet(true);
+                        } else {
+                          setIsCustomSet(false);
+                          setEditPlayerSet(val);
+                        }
+                      }}
+                    >
+                      {availableSets.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                      {!availableSets.includes(editPlayerSet) && editPlayerSet && (
+                        <option value={editPlayerSet}>{editPlayerSet}</option>
+                      )}
+                      <option value="__custom__">+ Create New Set...</option>
+                    </select>
+                    {isCustomSet && (
+                      <input
+                        type="text"
+                        placeholder="e.g. SET 11: EMERGING TALENT"
+                        className={styles.editPlayerInput}
+                        style={{ marginTop: 4 }}
+                        value={editPlayerSet}
+                        onChange={(e) => setEditPlayerSet(e.target.value)}
+                        autoFocus
+                        required
+                      />
+                    )}
                   </label>
 
                   <label className={styles.editPlayerLabel}>
@@ -2082,43 +2175,103 @@ export default function SettingsModal({
 
                   <label className={styles.editPlayerLabel}>
                     Batting Style
-                    <input
-                      type="text"
-                      placeholder="e.g. Right-handed, Left-handed"
-                      className={styles.editPlayerInput}
-                      value={editPlayerBatting}
-                      onChange={(e) => setEditPlayerBatting(e.target.value)}
-                    />
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={editPlayerBatting || "— None / Not Specified —"}
+                      onChange={(e) =>
+                        setEditPlayerBatting(
+                          e.target.value === "— None / Not Specified —" ? "" : e.target.value
+                        )
+                      }
+                    >
+                      {STANDARD_BATTING_STYLES.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
                   </label>
 
                   <label className={styles.editPlayerLabel}>
                     Bowling Style
-                    <input
-                      type="text"
-                      placeholder="e.g. Right-arm fast, Left-arm leg spin"
-                      className={styles.editPlayerInput}
-                      value={editPlayerBowling}
-                      onChange={(e) => setEditPlayerBowling(e.target.value)}
-                    />
+                    <select
+                      className={styles.editPlayerSelect}
+                      value={
+                        isCustomBowling
+                          ? "__custom__"
+                          : editPlayerBowling || "— None / Does Not Bowl —"
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "__custom__") {
+                          setIsCustomBowling(true);
+                        } else {
+                          setIsCustomBowling(false);
+                          setEditPlayerBowling(val === "— None / Does Not Bowl —" ? "" : val);
+                        }
+                      }}
+                    >
+                      {STANDARD_BOWLING_STYLES.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                      {Boolean(
+                        editPlayerBowling && !STANDARD_BOWLING_STYLES.includes(editPlayerBowling)
+                      ) && <option value={editPlayerBowling}>{editPlayerBowling}</option>}
+                      <option value="__custom__">+ Custom Bowling Style...</option>
+                    </select>
+                    {isCustomBowling && (
+                      <input
+                        type="text"
+                        placeholder="Type bowling style..."
+                        className={styles.editPlayerInput}
+                        style={{ marginTop: 4 }}
+                        value={editPlayerBowling}
+                        onChange={(e) => setEditPlayerBowling(e.target.value)}
+                        autoFocus
+                      />
+                    )}
                   </label>
                 </div>
 
-                {/* Base Price Selection with Quick Chips */}
+                {/* Base Price Selection Menu & Quick Chips */}
                 <div>
                   <label className={styles.editPlayerLabel}>
                     Base Price: <b style={{ color: "var(--gold)" }}>{formatCr(editPlayerBasePriceLakhs)}</b> ({editPlayerBasePriceLakhs} Lakhs)
+                    <select
+                      className={styles.editPlayerSelect}
+                      style={{ marginTop: 4 }}
+                      value={
+                        BASE_PRICE_OPTIONS.some((o) => o.value === editPlayerBasePriceLakhs)
+                          ? editPlayerBasePriceLakhs
+                          : "custom"
+                      }
+                      onChange={(e) => {
+                        if (e.target.value !== "custom") {
+                          setEditPlayerBasePriceLakhs(Number(e.target.value));
+                        }
+                      }}
+                    >
+                      {BASE_PRICE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                      <option value="custom">Custom Lakhs Amount...</option>
+                    </select>
                   </label>
-                  <div className={styles.basePriceChipRow}>
-                    {[20, 30, 40, 50, 75, 100, 150, 200].map((amt) => (
+                  <div className={styles.basePriceChipRow} style={{ marginTop: 8 }}>
+                    {BASE_PRICE_OPTIONS.map((opt) => (
                       <button
-                        key={amt}
+                        key={opt.value}
                         type="button"
                         className={`${styles.priceChipBtn} ${
-                          editPlayerBasePriceLakhs === amt ? styles.priceChipActive : ""
+                          editPlayerBasePriceLakhs === opt.value ? styles.priceChipActive : ""
                         }`}
-                        onClick={() => setEditPlayerBasePriceLakhs(amt)}
+                        onClick={() => setEditPlayerBasePriceLakhs(opt.value)}
                       >
-                        {formatCr(amt)}
+                        {formatCr(opt.value)}
                       </button>
                     ))}
                   </div>

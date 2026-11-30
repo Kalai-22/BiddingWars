@@ -43,6 +43,89 @@ export function formatCr(lakhs: number): string {
 
 export const BID_STEPS = [20, 50, 100, 200]; // Lakhs (+20L, +50L, +1Cr, +2Cr)
 
+export const STANDARD_COUNTRIES = [
+  "India",
+  "Australia",
+  "England",
+  "South Africa",
+  "New Zealand",
+  "West Indies",
+  "Sri Lanka",
+  "Afghanistan",
+  "Bangladesh",
+  "Zimbabwe",
+  "Ireland",
+  "Netherlands",
+  "Namibia",
+  "USA",
+];
+
+export const STANDARD_BATTING_STYLES = [
+  "Right-handed",
+  "Left-handed",
+  "— None / Not Specified —",
+];
+
+export const STANDARD_BOWLING_STYLES = [
+  "Right-arm fast",
+  "Right-arm fast-medium",
+  "Right-arm medium-fast",
+  "Right-arm medium",
+  "Right-arm off break",
+  "Right-arm leg break",
+  "Right-arm leg spin",
+  "Right-arm off spin",
+  "Left-arm fast",
+  "Left-arm fast-medium",
+  "Left-arm medium-fast",
+  "Left-arm medium",
+  "Left-arm orthodox",
+  "Left-arm wrist spin",
+  "Left-arm unorthodox",
+  "Ambidextrous spin",
+  "— None / Does Not Bowl —",
+];
+
+export const BASE_PRICE_OPTIONS = [
+  { value: 20, label: "₹20 Lakhs (20L)" },
+  { value: 30, label: "₹30 Lakhs (30L)" },
+  { value: 40, label: "₹40 Lakhs (40L)" },
+  { value: 50, label: "₹50 Lakhs (50L)" },
+  { value: 75, label: "₹75 Lakhs (75L)" },
+  { value: 100, label: "₹1.00 Crore (100L)" },
+  { value: 150, label: "₹1.50 Crore (150L)" },
+  { value: 200, label: "₹2.00 Crore (200L)" },
+];
+
+/**
+ * Sorts players into canonical grouped set order.
+ * E.g. SET 1 -> SET 2 -> SET 3 ... -> SET 10 -> SET: ACCELERATED ROUND.
+ * Preserves relative player order within the same set.
+ */
+export function sortPlayersBySetOrder(players: AuctionPlayer[]): AuctionPlayer[] {
+  const getSetRank = (setName?: string): number => {
+    if (!setName) return 99999;
+    const match = setName.match(/SET\s*(\d+)/i);
+    if (match) return parseInt(match[1], 10);
+    if (/accelerated/i.test(setName)) return 99990;
+    return 50000;
+  };
+
+  const indexed = players.map((p, idx) => ({ p, idx }));
+  indexed.sort((a, b) => {
+    const setA = a.p.set || "";
+    const setB = b.p.set || "";
+    if (setA === setB) return a.idx - b.idx;
+
+    const rankA = getSetRank(setA);
+    const rankB = getSetRank(setB);
+    if (rankA !== rankB) return rankA - rankB;
+    return setA.localeCompare(setB);
+  });
+
+  return indexed.map((item) => item.p);
+}
+
 export const PLAYERS: AuctionPlayer[] = [
   {
     "name": "KL Rahul",
