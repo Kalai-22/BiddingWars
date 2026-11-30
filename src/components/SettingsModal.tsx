@@ -67,6 +67,7 @@ interface Props {
   onRemovePlayer: (playerName: string) => void;
   onLoadPreset: (players: AuctionPlayer[]) => void;
   onUpdatePlayer?: (originalName: string, updatedPlayer: AuctionPlayer) => void;
+  userRole?: "auctioneer" | "manager" | "viewer";
 }
 
 export default function SettingsModal({
@@ -89,9 +90,18 @@ export default function SettingsModal({
   onRemovePlayer,
   onLoadPreset,
   onUpdatePlayer,
+  userRole = "auctioneer",
 }: Props) {
   // Tabs: 'pool' (Excel view), 'preAuction', 'presets', 'general'
-  const [activeTab, setActiveTab] = useState<"pool" | "preAuction" | "presets" | "general">("pool");
+  const [activeTab, setActiveTab] = useState<"pool" | "preAuction" | "presets" | "general">(() =>
+    userRole === "manager" ? "general" : "pool"
+  );
+
+  useEffect(() => {
+    if (userRole === "manager") {
+      setActiveTab("general");
+    }
+  }, [userRole, isOpen]);
 
   // Pre-Auction settings state
   const [prePurseCr, setPrePurseCr] = useState<number>(config?.initialPurseCr ?? 125);
@@ -600,38 +610,42 @@ export default function SettingsModal({
         {/* Navigation Tabs Bar */}
         <div className={styles.tabsBar}>
           <div className={styles.tabButtons}>
-            <button
-              className={`${styles.tabBtn} ${activeTab === "pool" ? styles.tabActive : ""}`}
-              onClick={() => setActiveTab("pool")}
-            >
-              <ChartIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
-              Player Pool (Excel View)
-              <span className={styles.tabCount}>{allPlayers.length}</span>
-            </button>
+            {userRole !== "manager" && (
+              <>
+                <button
+                  className={`${styles.tabBtn} ${activeTab === "pool" ? styles.tabActive : ""}`}
+                  onClick={() => setActiveTab("pool")}
+                >
+                  <ChartIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                  Player Pool (Excel View)
+                  <span className={styles.tabCount}>{allPlayers.length}</span>
+                </button>
 
-            <button
-              className={`${styles.tabBtn} ${activeTab === "preAuction" ? styles.tabActive : ""}`}
-              onClick={() => setActiveTab("preAuction")}
-            >
-              <SettingsIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
-              Pre-Auction Settings
-            </button>
+                <button
+                  className={`${styles.tabBtn} ${activeTab === "preAuction" ? styles.tabActive : ""}`}
+                  onClick={() => setActiveTab("preAuction")}
+                >
+                  <SettingsIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                  Pre-Auction Settings
+                </button>
 
-            <button
-              className={`${styles.tabBtn} ${activeTab === "presets" ? styles.tabActive : ""}`}
-              onClick={() => setActiveTab("presets")}
-            >
-              <SlidersIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
-              Presets Manager
-              <span className={styles.tabCount}>{combinedPresets.length}</span>
-            </button>
+                <button
+                  className={`${styles.tabBtn} ${activeTab === "presets" ? styles.tabActive : ""}`}
+                  onClick={() => setActiveTab("presets")}
+                >
+                  <SlidersIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                  Presets Manager
+                  <span className={styles.tabCount}>{combinedPresets.length}</span>
+                </button>
+              </>
+            )}
 
             <button
               className={`${styles.tabBtn} ${activeTab === "general" ? styles.tabActive : ""}`}
               onClick={() => setActiveTab("general")}
             >
               <PaletteIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
-              General &amp; Theme
+              General Settings
             </button>
           </div>
 

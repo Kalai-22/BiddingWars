@@ -17,11 +17,19 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
   const [mode, setMode] = useState<"latest" | "top_buys">("latest");
   const [cycleCount, setCycleCount] = useState(0);
 
-  // 1. Actual total number of sold players across the entire auction
+  // Retained player names to strictly exclude from bottom ticker (only sold direct or via RTM are shown)
+  const retainedNames = useMemo(() => {
+    const set = new Set<string>();
+    (allPlayers || []).forEach((p) => {
+      if (p.status === "retained") set.add(p.name);
+    });
+    return set;
+  }, [allPlayers]);
+
+  // 1. Actual total number of sold players across the entire auction (excluding retentions)
   const actualTotalSold = useMemo(() => {
-    if (typeof totalSold === "number") return totalSold;
-    return (allPlayers || []).filter((p) => p.status === "sold").length;
-  }, [totalSold, allPlayers]);
+    return (allPlayers || []).filter((p) => p.status === "sold" && !retainedNames.has(p.name)).length;
+  }, [allPlayers, retainedNames]);
 
   // 2. Build the list of up to the recent 7 sold players (Latest)
   const recentSales = useMemo(() => {
@@ -31,7 +39,7 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
     // Chronological sales from soldHistory (order of occurrence)
     if (soldHistory && soldHistory.length > 0) {
       soldHistory.forEach((item) => {
-        if (item && item.playerName && item.teamId) {
+        if (item && item.playerName && item.teamId && !retainedNames.has(item.playerName)) {
           historyList.push(item);
           seen.add(item.playerName);
         }
@@ -40,7 +48,7 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
 
     // Backfill from allPlayers for existing saved sessions
     (allPlayers || [])
-      .filter((p) => p.status === "sold" && p.soldTo && !seen.has(p.name))
+      .filter((p) => p.status === "sold" && p.soldTo && !retainedNames.has(p.name) && !seen.has(p.name))
       .forEach((p) => {
         historyList.push({
           playerName: p.name,
@@ -52,7 +60,7 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
 
     // Strictly return the recent 7 sold players
     return historyList.slice(-7);
-  }, [soldHistory, allPlayers]);
+  }, [soldHistory, allPlayers, retainedNames]);
 
   // Display newest sold player first in the LATEST stream
   const latestSales = useMemo(() => {
@@ -66,7 +74,7 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
     // Gather from soldHistory
     if (soldHistory && soldHistory.length > 0) {
       soldHistory.forEach((item) => {
-        if (item && item.playerName && item.teamId) {
+        if (item && item.playerName && item.teamId && !retainedNames.has(item.playerName)) {
           allSoldMap.set(item.playerName, item);
         }
       });
@@ -74,7 +82,7 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
 
     // Gather from allPlayers
     (allPlayers || [])
-      .filter((p) => p.status === "sold" && p.soldTo)
+      .filter((p) => p.status === "sold" && p.soldTo && !retainedNames.has(p.name))
       .forEach((p) => {
         if (!allSoldMap.has(p.name)) {
           allSoldMap.set(p.name, {
@@ -90,7 +98,7 @@ export default function SoldTicker({ soldHistory, allPlayers, teams, totalSold }
     list.sort((a, b) => b.amount - a.amount);
     // Take overall top 10
     return list.slice(0, 10);
-  }, [soldHistory, allPlayers]);
+  }, [soldHistory, allPlayers, retainedNames]);
 
   const teamMap = useMemo(() => {
     const map = new Map<string, Team>();

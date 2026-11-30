@@ -4,11 +4,11 @@ import { useState, useEffect } from "react";
 export type Theme = "light" | "dark";
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     const saved = localStorage.getItem("ipl_auction_theme") as Theme | null;
-    const initial: Theme = saved === "dark" ? "dark" : "light";
+    const initial: Theme = saved === "light" ? "light" : "dark";
     setTheme(initial);
     document.documentElement.setAttribute("data-theme", initial);
   }, []);

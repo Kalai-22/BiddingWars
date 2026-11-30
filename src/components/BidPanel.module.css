@@ -326,8 +326,40 @@
   transition: all 0.15s;
 }
 
-.unsoldBtn:hover {
+.unsoldBtn:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.22);
   transform: translateY(-2px);
   box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+}
+
+.unsoldBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.roleBanner {
+  background: var(--card-surface, #ffffff);
+  border: 1px dashed var(--border-strong, rgba(245, 197, 66, 0.4));
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.roleBannerTag {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(245, 197, 66, 0.15);
+  color: var(--gold);
+  border: 1px solid rgba(245, 197, 66, 0.3);
+  white-space: nowrap;
 }

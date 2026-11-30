@@ -824,19 +824,13 @@ function reducer(state: AuctionState, action: Action): AuctionState {
         };
       });
 
-      const historyItem: SoldHistoryItem = {
-        playerName: player.name,
-        teamId,
-        amount: amountLakhs,
-      };
-
       return {
         ...state,
         allPlayers: updatedAll,
         auctionPool: updatedPool,
         teams: updatedTeams,
         retentions: updatedRetMap,
-        soldHistory: [...(state.soldHistory || []).filter((h) => h.playerName !== playerName), historyItem],
+        soldHistory: (state.soldHistory || []).filter((h) => h.playerName !== playerName),
       };
     }
 

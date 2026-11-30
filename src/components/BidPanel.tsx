@@ -24,6 +24,7 @@ interface Props {
   totalUnsold?: number;
   totalPending?: number;
   onReset?: () => void;
+  userRole?: "auctioneer" | "manager" | "viewer";
 }
 
 export default function BidPanel({
@@ -38,7 +39,9 @@ export default function BidPanel({
   onRaiseBid,
   onSell,
   onUnsold,
+  userRole = "auctioneer",
 }: Props) {
+  const isAuctioneer = userRole === "auctioneer";
   // Exact bid in Cr (defaults to currentBid in Cr)
   const [exactBidStr, setExactBidStr] = useState<string>(() =>
     (currentBid / 100).toFixed(2).replace(/\.00$/, "")
@@ -99,7 +102,22 @@ export default function BidPanel({
           currentSet={currentSet}
           players={upcomingPlayers}
           onSelectPlayer={onSelectPlayer}
+          interactive={isAuctioneer}
         />
+      )}
+
+      {/* Role Notice for Viewer / Manager */}
+      {!isAuctioneer && (
+        <div className={styles.roleBanner}>
+          <span className={styles.roleBannerTag}>
+            {userRole === "viewer" ? "VIEWER MODE" : "MANAGER MODE"}
+          </span>
+          <span>
+            {userRole === "viewer"
+              ? "Spectator live broadcast. Click franchises on the sidebar to view squads."
+              : "Bidding & Gavel actions are restricted to the Auctioneer role."}
+          </span>
+        </div>
       )}
 
       {/* Exact Bid Controller */}
@@ -120,6 +138,7 @@ export default function BidPanel({
               onChange={(e) => handlePriceChange(e.target.value)}
               onWheel={(e) => e.currentTarget.blur()}
               placeholder="0.00"
+              disabled={!isAuctioneer}
             />
             <span className={styles.inputSuffix}>Cr</span>
           </div>
@@ -131,9 +150,11 @@ export default function BidPanel({
           </div>
 
           <label
-            className={`${styles.rtmWrap} ${isRtmDisabled ? styles.rtmDisabled : ""} ${isRtm && !isRtmDisabled ? styles.rtmActive : ""}`}
+            className={`${styles.rtmWrap} ${isRtmDisabled || !isAuctioneer ? styles.rtmDisabled : ""} ${isRtm && !isRtmDisabled && isAuctioneer ? styles.rtmActive : ""}`}
             title={
-              !rtmEnabled
+              !isAuctioneer
+                ? "Bidding gavel is operated by the Auctioneer"
+                : !rtmEnabled
                 ? "RTM is disabled in Pre-Auction Settings"
                 : !selectedTeam
                 ? "Select a franchise below to enable RTM"
@@ -147,8 +168,8 @@ export default function BidPanel({
             <input
               type="checkbox"
               className={styles.rtmCheckbox}
-              checked={isRtm && !isRtmDisabled}
-              disabled={isRtmDisabled}
+              checked={isRtm && !isRtmDisabled && isAuctioneer}
+              disabled={isRtmDisabled || !isAuctioneer}
               onChange={(e) => setIsRtm(e.target.checked)}
             />
             <span className={styles.rtmText}>
@@ -171,6 +192,7 @@ export default function BidPanel({
             className={styles.teamSelect}
             value={selectedTeam}
             onChange={(e) => handleTeamChange(e.target.value)}
+            disabled={!isAuctioneer}
           >
             <option value="">-- Select Franchise / Team --</option>
             {teams.map((team) => {
@@ -193,14 +215,16 @@ export default function BidPanel({
       <div className={styles.actions}>
         <button
           className={styles.sellBtn}
-          disabled={!leadingTeam}
+          disabled={!leadingTeam || !isAuctioneer}
           onClick={() => {
             onSell(isRtm && !isRtmDisabled);
             setSelectedTeam("");
             setIsRtm(false);
           }}
           title={
-            !leadingTeam
+            !isAuctioneer
+              ? "Action restricted to Auctioneer"
+              : !leadingTeam
               ? "Select a franchise first to sell"
               : isRtm && !isRtmDisabled
               ? `Sell to ${leadingTeam} via RTM for ${formatCr(currentBid)}`
@@ -212,11 +236,13 @@ export default function BidPanel({
         </button>
         <button
           className={styles.unsoldBtn}
+          disabled={!isAuctioneer}
           onClick={() => {
             onUnsold();
             setSelectedTeam("");
             setIsRtm(false);
           }}
+          title={!isAuctioneer ? "Action restricted to Auctioneer" : undefined}
         >
           <CrossIcon size={15} style={{ marginRight: 6, verticalAlign: "middle" }} />
           UNSOLD

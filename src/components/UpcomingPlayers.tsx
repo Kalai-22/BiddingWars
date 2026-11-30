@@ -7,9 +7,15 @@ interface Props {
   currentSet: string;
   players: AuctionPlayer[];
   onSelectPlayer?: (player: AuctionPlayer) => void;
+  interactive?: boolean;
 }
 
-export default function UpcomingPlayers({ currentSet, players, onSelectPlayer }: Props) {
+export default function UpcomingPlayers({
+  currentSet,
+  players,
+  onSelectPlayer,
+  interactive = true,
+}: Props) {
   // Exactly 10 slots (2 columns of 5)
   const slots: (AuctionPlayer | null)[] = Array.from({ length: 10 }, (_, i) => players[i] || null);
   const col1 = slots.slice(0, 5);
@@ -30,9 +36,12 @@ export default function UpcomingPlayers({ currentSet, players, onSelectPlayer }:
           {col1.map((p, idx) => (
             <div
               key={p ? `${p.name}_${idx}` : `empty_col1_${idx}`}
-              className={`${styles.playerItem} ${!p ? styles.slotEmpty : ""}`}
-              onClick={() => p && onSelectPlayer?.(p)}
-              title={p ? `Click to jump to ${p.name}` : undefined}
+              className={`${styles.playerItem} ${!p ? styles.slotEmpty : ""} ${!interactive ? styles.slotNonInteractive : ""}`}
+              onClick={() => {
+                if (interactive && p) onSelectPlayer?.(p);
+              }}
+              title={interactive && p ? `Click to jump to ${p.name}` : undefined}
+              style={{ cursor: interactive && p ? "pointer" : "default" }}
             >
               <span className={styles.playerName}>{p ? p.name : "—"}</span>
             </div>
@@ -44,9 +53,12 @@ export default function UpcomingPlayers({ currentSet, players, onSelectPlayer }:
           {col2.map((p, idx) => (
             <div
               key={p ? `${p.name}_${idx + 5}` : `empty_col2_${idx}`}
-              className={`${styles.playerItem} ${!p ? styles.slotEmpty : ""}`}
-              onClick={() => p && onSelectPlayer?.(p)}
-              title={p ? `Click to jump to ${p.name}` : undefined}
+              className={`${styles.playerItem} ${!p ? styles.slotEmpty : ""} ${!interactive ? styles.slotNonInteractive : ""}`}
+              onClick={() => {
+                if (interactive && p) onSelectPlayer?.(p);
+              }}
+              title={interactive && p ? `Click to jump to ${p.name}` : undefined}
+              style={{ cursor: interactive && p ? "pointer" : "default" }}
             >
               <span className={styles.playerName}>{p ? p.name : "—"}</span>
             </div>

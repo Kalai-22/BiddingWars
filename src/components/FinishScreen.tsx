@@ -11,9 +11,16 @@ interface Props {
   players: AuctionPlayer[];
   onReset: () => void;
   onStartAcceleratedRound?: () => void;
+  userRole?: "auctioneer" | "manager" | "viewer";
 }
 
-export default function FinishScreen({ teams, players, onReset, onStartAcceleratedRound }: Props) {
+export default function FinishScreen({
+  teams,
+  players,
+  onReset,
+  onStartAcceleratedRound,
+  userRole = "auctioneer",
+}: Props) {
   // Tabs: "teams" (Assemble Squads), "topBuys", "retained", "unsold"
   const [activeTab, setActiveTab] = useState<"teams" | "topBuys" | "retained" | "unsold">("teams");
   // selectedTeam can be "ALL" for assembled grid of all 10 teams, or a specific team ID
@@ -104,7 +111,7 @@ export default function FinishScreen({ teams, players, onReset, onStartAccelerat
             </button>
           )}
 
-          {unsoldPlayers.length > 0 && onStartAcceleratedRound && (
+          {userRole !== "viewer" && unsoldPlayers.length > 0 && onStartAcceleratedRound && (
             <button
               className={styles.acceleratedRoundBtn}
               onClick={onStartAcceleratedRound}
@@ -117,15 +124,17 @@ export default function FinishScreen({ teams, players, onReset, onStartAccelerat
 
           <ThemeToggle />
 
-          <button className={styles.resetBtn} onClick={onReset} title="Restart fresh auction">
-            <RefreshIcon size={15} />
-            <span>Restart Auction</span>
-          </button>
+          {userRole !== "viewer" && (
+            <button className={styles.resetBtn} onClick={onReset} title="Restart fresh auction">
+              <RefreshIcon size={15} />
+              <span>Restart Auction</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Accelerated Round Available Banner */}
-      {unsoldPlayers.length > 0 && onStartAcceleratedRound && (
+      {userRole !== "viewer" && unsoldPlayers.length > 0 && onStartAcceleratedRound && (
         <div className={styles.acceleratedBanner}>
           <div className={styles.acceleratedBannerLeft}>
             <div className={styles.acceleratedBannerIcon}>
@@ -196,7 +205,7 @@ export default function FinishScreen({ teams, players, onReset, onStartAccelerat
           </span>
           {unsoldPlayers.length > 0 && (
             <div className={styles.statBoxBtnRow}>
-              {onStartAcceleratedRound && (
+              {userRole !== "viewer" && onStartAcceleratedRound && (
                 <button
                   className={styles.statBoxAccelerateBtn}
                   onClick={onStartAcceleratedRound}
@@ -743,7 +752,7 @@ export default function FinishScreen({ teams, players, onReset, onStartAccelerat
                     <DownloadIcon size={15} />
                     <span>Download Unsold PDF</span>
                   </button>
-                  {onStartAcceleratedRound && (
+                  {userRole !== "viewer" && onStartAcceleratedRound && (
                     <button
                       className={styles.acceleratedRoundBtn}
                       onClick={onStartAcceleratedRound}

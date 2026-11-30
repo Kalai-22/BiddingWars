@@ -11,7 +11,8 @@ import FinishScreen from "@/components/FinishScreen";
 import PlayerSearchBar from "@/components/PlayerSearchBar";
 import UndoSellButton from "@/components/UndoSellButton";
 import SettingsModal from "@/components/SettingsModal";
-import { SettingsIcon } from "@/components/Icons";
+import RoleAuthModal, { UserRole } from "@/components/RoleAuthModal";
+import { SettingsIcon, GavelIcon, EyeIcon } from "@/components/Icons";
 import { AuctionPlayer } from "@/data/players";
 import { Team } from "@/data/teams";
 import styles from "./page.module.css";
@@ -45,11 +46,28 @@ export default function AuctionDashboard() {
 
   const [selectedTeamModal, setSelectedTeamModal] = useState<Team | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [userRole, setUserRole] = useState<UserRole | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [lastSale, setLastSale] = useState<{
     player: AuctionPlayer;
     team: Team | null;
     saleKey: string;
   } | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("ipl_auction_auth_role") as UserRole | null;
+    if (saved && (saved === "auctioneer" || saved === "manager" || saved === "viewer")) {
+      setUserRole(saved);
+    } else {
+      setIsAuthModalOpen(true);
+    }
+  }, []);
+
+  const handleSelectRole = (role: UserRole) => {
+    setUserRole(role);
+    localStorage.setItem("ipl_auction_auth_role", role);
+    setIsAuthModalOpen(false);
+  };
 
   // When a player is sold, record the sale to show the 10s floating undo button
   useEffect(() => {
@@ -144,6 +162,7 @@ export default function AuctionDashboard() {
         players={state.allPlayers}
         onReset={reset}
         onStartAcceleratedRound={startAcceleratedRound}
+        userRole={userRole || "viewer"}
       />
     );
   }
@@ -178,8 +197,8 @@ export default function AuctionDashboard() {
           </div>
         </div>
 
-        {/* Player search bar — only shown during active bidding */}
-        {(state.phase === "bidding" || state.phase === "sold-anim" || state.phase === "unsold-anim") && (
+        {/* Player search bar — only shown for Auctioneer during active bidding */}
+        {userRole === "auctioneer" && (state.phase === "bidding" || state.phase === "sold-anim" || state.phase === "unsold-anim") && (
           <PlayerSearchBar
             auctionPool={state.auctionPool}
             onSelect={jumpToPlayer}
@@ -187,14 +206,46 @@ export default function AuctionDashboard() {
         )}
 
         <div className={styles.headerRight}>
+          {userRole && (
+            <div
+              className={`${styles.rolePill} ${
+                userRole === "auctioneer"
+                  ? styles.rolePillAuctioneer
+                  : userRole === "manager"
+                  ? styles.rolePillManager
+                  : styles.rolePillViewer
+              }`}
+              title={`Current Authorization: ${userRole.toUpperCase()}`}
+            >
+              {userRole === "auctioneer" ? (
+                <GavelIcon size={14} />
+              ) : userRole === "manager" ? (
+                <SettingsIcon size={14} />
+              ) : (
+                <EyeIcon size={14} />
+              )}
+              <span>{userRole.toUpperCase()}</span>
+            </div>
+          )}
+
           <button
-            className={styles.settingsTriggerBtn}
-            onClick={() => setIsSettingsOpen(true)}
-            title="Open Settings: Theme, Presets, Excel Player Pool & Add Player"
+            className={styles.switchRoleBtn}
+            onClick={() => setIsAuthModalOpen(true)}
+            title="Switch Authorization Level (Auctioneer / Manager / Viewer)"
           >
-            <SettingsIcon className={styles.settingsGearIcon} size={18} />
-            <span className={styles.settingsLabel}>Settings</span>
+            Switch Role
           </button>
+
+          {userRole !== "viewer" && (
+            <button
+              className={styles.settingsTriggerBtn}
+              onClick={() => setIsSettingsOpen(true)}
+              title="Open Settings"
+            >
+              <SettingsIcon className={styles.settingsGearIcon} size={18} />
+              <span className={styles.settingsLabel}>Settings</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -229,6 +280,7 @@ export default function AuctionDashboard() {
                   onRaiseBid={handleRaiseBid}
                   onSell={handleSell}
                   onUnsold={handleUnsold}
+                  userRole={userRole || "viewer"}
                 />
               </div>
             </>
@@ -254,8 +306,8 @@ export default function AuctionDashboard() {
         />
       )}
 
-      {/* Floating 10-second Undo Sale Button */}
-      {lastSale && (state.phase === "bidding" || state.phase === "sold-anim") && (
+      {/* Floating 10-second Undo Sale Button (Auctioneer only) */}
+      {userRole === "auctioneer" && lastSale && (state.phase === "bidding" || state.phase === "sold-anim") && (
         <UndoSellButton
           soldPlayer={lastSale.player}
           soldTeam={lastSale.team}
@@ -296,6 +348,15 @@ export default function AuctionDashboard() {
         onAddPlayer={addPlayer}
         onRemovePlayer={removePlayer}
         onLoadPreset={loadPresetPool}
+        userRole={userRole || "auctioneer"}
+      />
+
+      {/* Initial Entry Check & Authorization Level Modal */}
+      <RoleAuthModal
+        isOpen={isAuthModalOpen || userRole === null}
+        currentRole={userRole}
+        onSelectRole={handleSelectRole}
+        onClose={userRole ? () => setIsAuthModalOpen(false) : undefined}
       />
     </div>
   );
