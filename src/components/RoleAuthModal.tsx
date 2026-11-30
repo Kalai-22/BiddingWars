@@ -53,7 +53,7 @@ export default function RoleAuthModal({ isOpen, currentRole, onSelectRole, onClo
       setPinInput("");
       setPinError("");
     } else {
-      setPinError(`Incorrect Security PIN. (Default: ${expectedPin})`);
+      setPinError("Incorrect Security PIN. Please try again.");
     }
   };
 
@@ -104,7 +104,7 @@ export default function RoleAuthModal({ isOpen, currentRole, onSelectRole, onClo
               <div className={styles.cardRight}>
                 <div className={styles.pinRequiredPill}>
                   <LockIcon size={13} />
-                  <span>PIN (2026)</span>
+                  <span>PIN Protected</span>
                 </div>
               </div>
             </div>
@@ -131,7 +131,7 @@ export default function RoleAuthModal({ isOpen, currentRole, onSelectRole, onClo
               <div className={styles.cardRight}>
                 <div className={styles.pinRequiredPill}>
                   <LockIcon size={13} />
-                  <span>PIN (1111)</span>
+                  <span>PIN Protected</span>
                 </div>
               </div>
             </div>
@@ -195,10 +195,6 @@ export default function RoleAuthModal({ isOpen, currentRole, onSelectRole, onClo
                 autoFocus
               />
               {pinError && <div className={styles.pinError}>{pinError}</div>}
-            </div>
-
-            <div className={styles.pinHintBadge}>
-              Security PIN: <span className={styles.pinHintCode}>{ROLE_PINS[targetRole]}</span>
             </div>
 
             <div className={styles.pinActions}>
