@@ -73,7 +73,16 @@ function normalizeRole(raw: unknown): "BAT" | "BOWL" | "AR" | "WK" {
   if (v === "ar" || v.includes("all-rounder") || v.includes("all rounder") || v.includes("allrounder")) {
     return "AR";
   }
-  if (v === "bowl" || v.includes("bowler")) {
+  if (
+    v === "bowl" ||
+    v.includes("bowler") ||
+    v.includes("pacer") ||
+    v.includes("spinner") ||
+    v === "pace" ||
+    v === "spin" ||
+    v.includes("fast") ||
+    v.includes("seamer")
+  ) {
     return "BOWL";
   }
   if (v === "bat" || v.includes("batsman") || v.includes("batter")) {
@@ -133,13 +142,26 @@ function extractCountryAndFlag(raw: unknown): { country: string; flag: string } 
   if (!str) return { country: "India", flag: "" };
 
   // Strip any leading emoji/flag sequence (regional indicators, subdivision flags like England 🏴󠁧󠁢󠁥󠁮󠁧󠁿, 🏝️, etc.)
-  const match = str.match(/^([^A-Za-z]+?)\s*([A-Za-z].*)$/);
-  if (match) {
+  const emojiMatch = str.match(/^([^A-Za-z]+?)\s*([A-Za-z].*)$/);
+  if (emojiMatch) {
+    const cleanCountry = emojiMatch[2].trim();
+    // Also strip leading 2-letter uppercase country code if present after emoji (just in case)
+    const codeAfter = cleanCountry.match(/^[A-Z]{2}\s+([A-Za-z].*)$/);
     return {
-      flag: match[1].trim(),
-      country: match[2].trim() || "India",
+      flag: emojiMatch[1].trim(),
+      country: (codeAfter ? codeAfter[1].trim() : cleanCountry) || "India",
     };
   }
+
+  // Strip leading 2-letter uppercase country code prefix e.g. "IN India", "AU Australia", "ZA South Africa"
+  const codeMatch = str.match(/^([A-Z]{2})\s+([A-Za-z].*)$/);
+  if (codeMatch) {
+    return {
+      flag: "",
+      country: codeMatch[2].trim() || "India",
+    };
+  }
+
   return { country: str, flag: "" };
 }
 
@@ -199,7 +221,7 @@ export function parseExcelToPlayers(buffer: ArrayBuffer): ExcelParseResult {
   for (const sheetName of workbook.SheetNames) {
     const ws = workbook.Sheets[sheetName];
     const grid = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
-    const scanLimit = Math.min(grid.length, 15);
+    const scanLimit = Math.min(grid.length, 25);
 
     for (let r = 0; r < scanLimit; r++) {
       const row = grid[r] || [];
@@ -308,8 +330,8 @@ export function parseExcelToPlayers(buffer: ArrayBuffer): ExcelParseResult {
       capped,
       basePrice,
       set: setName,
-      batting: batting ?? existingMatch?.batting,
-      bowling: bowling ?? existingMatch?.bowling,
+      batting: colIdx.batting !== -1 ? batting : existingMatch?.batting,
+      bowling: colIdx.bowling !== -1 ? bowling : existingMatch?.bowling,
       status: "pending",
       imageFile: existingMatch?.imageFile ?? null,
     };
