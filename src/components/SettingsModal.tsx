@@ -39,7 +39,9 @@ import {
   CheckIcon,
   RefreshIcon,
   EditIcon,
+  UploadIcon,
 } from "@/components/Icons";
+import { parseExcelToPlayers, ExcelParseResult } from "@/utils/excelPresetParser";
 import styles from "./SettingsModal.module.css";
 
 interface Props {
@@ -432,6 +434,15 @@ export default function SettingsModal({
   const [newPresetName, setNewPresetName] = useState("");
   const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
+  // Excel Upload -> Preset Conversion state
+  const excelFileInputRef = React.useRef<HTMLInputElement>(null);
+  const [pendingExcelImport, setPendingExcelImport] = useState<{
+    fileName: string;
+    presetName: string;
+    result: ExcelParseResult;
+  } | null>(null);
+  const [excelImportError, setExcelImportError] = useState<string | null>(null);
+
   // Extract all unique sets for filter dropdown
   const allSets = useMemo(() => {
     const s = new Set<string>();
@@ -527,6 +538,75 @@ export default function SettingsModal({
       setCustomPresets(updated);
       setSelectedPresetId(BUILT_IN_PRESETS[0].id);
     }
+  };
+
+  // Handle Excel File Upload from Computer
+  const handleExcelFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Allow re-uploading the same file later
+    e.target.value = "";
+    if (!file) return;
+
+    setExcelImportError(null);
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const buffer = evt.target?.result;
+        if (!(buffer instanceof ArrayBuffer)) {
+          throw new Error("Unable to read the uploaded file.");
+        }
+        const parsed = parseExcelToPlayers(buffer);
+        const defaultName =
+          file.name.replace(/\.(xlsx|xls|csv)$/i, "").replace(/[_-]+/g, " ").trim() ||
+          "Uploaded Excel Preset";
+        setPendingExcelImport({
+          fileName: file.name,
+          presetName: defaultName,
+          result: parsed,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to parse Excel file.";
+        setExcelImportError(msg);
+        setPendingExcelImport(null);
+      }
+    };
+    reader.onerror = () => {
+      setExcelImportError("Failed to read file from computer.");
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  // Save & Apply uploaded Excel preset
+  const handleConfirmSaveAndApplyExcelPreset = (applyImmediately: boolean) => {
+    if (!pendingExcelImport) return;
+    const trimmedName = pendingExcelImport.presetName.trim();
+    if (!trimmedName) {
+      alert("Please enter a preset name.");
+      return;
+    }
+
+    const { players, setsInOrder } = pendingExcelImport.result;
+    const created = saveCustomPreset(
+      trimmedName,
+      `Imported from ${pendingExcelImport.fileName} (${players.length} players, ${setsInOrder.length} sets)`,
+      players
+    );
+    setCustomPresets(getCustomPresets());
+    setSelectedPresetId(created.id);
+
+    if (applyImmediately) {
+      onLoadPreset(players);
+      setPresetNotice(
+        `Saved & applied preset "${created.name}" (${players.length} players across ${setsInOrder.length} sets)!`
+      );
+    } else {
+      setPresetNotice(
+        `Saved preset "${created.name}" (${players.length} players). Click "Apply Preset" anytime to load it.`
+      );
+    }
+    setPendingExcelImport(null);
+    setExcelImportError(null);
+    setTimeout(() => setPresetNotice(null), 5000);
   };
 
   // Handle Intelligent Add Player Submission
@@ -1360,6 +1440,12 @@ export default function SettingsModal({
               )}
 
               {presetNotice && <div className={styles.noticeBanner}>{presetNotice}</div>}
+              {excelImportError && (
+                <div className={styles.errorBanner}>
+                  <AlertTriangleIcon size={14} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                  <span>{excelImportError}</span>
+                </div>
+              )}
 
               {/* Video Editor Preset Selector Bar */}
               <div className={styles.presetSelectorBar}>
@@ -1401,6 +1487,29 @@ export default function SettingsModal({
                   Apply Preset
                 </button>
 
+                <input
+                  ref={excelFileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  style={{ display: "none" }}
+                  onChange={handleExcelFileChange}
+                  disabled={isAuctionStarted}
+                />
+                <button
+                  type="button"
+                  className={`${styles.uploadExcelBtn} ${isAuctionStarted ? styles.btnDisabled : ""}`}
+                  onClick={() => !isAuctionStarted && excelFileInputRef.current?.click()}
+                  disabled={isAuctionStarted}
+                  title={
+                    isAuctionStarted
+                      ? "Uploading Excel presets is disabled mid-auction"
+                      : "Upload an Excel (.xlsx / .xls / .csv) file from your computer to convert into a preset"
+                  }
+                >
+                  <UploadIcon size={14} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                  Upload Excel from Computer
+                </button>
+
                 {activePreset.category === "custom" && (
                   <button
                     className={`${styles.deletePresetBtn} ${isAuctionStarted ? styles.btnDisabled : ""}`}
@@ -1413,6 +1522,107 @@ export default function SettingsModal({
                   </button>
                 )}
               </div>
+
+              {/* Excel Upload Conversion Preview & Save/Apply Prompt */}
+              {pendingExcelImport && (
+                <div className={styles.excelImportCard}>
+                  <div className={styles.excelImportHeader}>
+                    <div>
+                      <span className={styles.excelImportBadge}>EXCEL CONVERTED • READY</span>
+                      <h4 className={styles.excelImportTitle}>
+                        Save &amp; Apply Uploaded Preset ({pendingExcelImport.result.players.length} Players)
+                      </h4>
+                      <p className={styles.excelImportSub}>
+                        Source: <b>{pendingExcelImport.fileName}</b> • Sheet:{" "}
+                        <b>{pendingExcelImport.result.sheetName}</b> • Preserved in exact{" "}
+                        <b>{pendingExcelImport.result.setsInOrder.length}-set</b> order
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Set Order Breakdown */}
+                  <div className={styles.excelSetList}>
+                    {pendingExcelImport.result.setsInOrder.map((s, idx) => (
+                      <span key={s.setName} className={styles.excelSetChip}>
+                        <span className={styles.excelSetIdx}>{idx + 1}.</span> {s.setName}{" "}
+                        <b>({s.count})</b>
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Sample Converted Players Table (first 5) */}
+                  <div className={styles.excelPreviewTableWrap}>
+                    <table className={styles.excelPreviewTable}>
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Player</th>
+                          <th>Set</th>
+                          <th>Role</th>
+                          <th>Country</th>
+                          <th>Status</th>
+                          <th>Base Price</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pendingExcelImport.result.players.slice(0, 5).map((p, idx) => (
+                          <tr key={`${p.name}-${idx}`}>
+                            <td>{idx + 1}</td>
+                            <td><b>{p.name}</b></td>
+                            <td>{p.set}</td>
+                            <td>{p.role}</td>
+                            <td>{p.country} ({p.overseas ? "OS" : "IND"})</td>
+                            <td>{p.capped ? "Capped" : "Uncapped"}</td>
+                            <td>{formatCr(p.basePrice)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {pendingExcelImport.result.players.length > 5 && (
+                      <div className={styles.excelPreviewMore}>
+                        + {pendingExcelImport.result.players.length - 5} more players converted accurately
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Preset Name & Save/Apply Prompt Actions */}
+                  <div className={styles.excelImportActions}>
+                    <input
+                      type="text"
+                      className={styles.savePresetInput}
+                      value={pendingExcelImport.presetName}
+                      onChange={(e) =>
+                        setPendingExcelImport((prev) =>
+                          prev ? { ...prev, presetName: e.target.value } : null
+                        )
+                      }
+                      placeholder="Enter preset name..."
+                    />
+                    <button
+                      type="button"
+                      className={styles.loadPresetBtn}
+                      onClick={() => handleConfirmSaveAndApplyExcelPreset(true)}
+                    >
+                      <CheckIcon size={14} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                      Save &amp; Apply Current Preset
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.savePresetBtn}
+                      onClick={() => handleConfirmSaveAndApplyExcelPreset(false)}
+                    >
+                      Save Only
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.deletePresetBtn}
+                      onClick={() => setPendingExcelImport(null)}
+                    >
+                      Discard
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Preset Details Card */}
               <div className={styles.presetInfoBox}>
